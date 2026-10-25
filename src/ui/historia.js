@@ -391,14 +391,14 @@ export class HistoriaScene {
 
 function paradero(ctx, game, t, h, fondo) {
   fondo.draw(ctx, t * 8, t);
-  drawSprite(ctx, game.assets, "meta_paradero", 510, GROUND - 100, 388, 100, t); // misma forma que el PNG (3.88)
+  drawSprite(ctx, game.assets, "meta_paradero", 510, GROUND - 90, 388, 100, t); // misma forma que el PNG (3.88)
   const bote = Math.abs(Math.sin(t * 3)) * 2;
   drawSprite(
     ctx,
     game.assets,
     "cuchi_escolar",
     440,
-    GROUND - 70 - bote,
+    GROUND - 60 - bote,
     58,
     70,
     t,
@@ -506,7 +506,7 @@ function jiron(ctx, game, t, h, fondo) {
   fondo.draw(ctx, t * 30, t);
   const asoma = h.linea >= 2 ? 1 : Math.min(0.35, t * 0.2);
   ctx.globalAlpha = asoma;
-  drawSprite(ctx, game.assets, "zorro", 150, GROUND - 62, 90, 62, t, {
+  drawSprite(ctx, game.assets, "zorro", 150, GROUND - 110, 90, 120, t, {
     fit: "alto",
   });
   ctx.globalAlpha = 1;
@@ -555,7 +555,7 @@ function autoridad(ctx, game, t, h, fondo) {
     ctx.fillRect(300, 0, 660, GROUND + 60);
   }
   ctx.restore();
-  drawSprite(ctx, game.assets, "gallinazo", 580, GROUND - 96, 76, 96, t, {
+  drawSprite(ctx, game.assets, "gallinazo", 580, GROUND - 110, 70, 120, t, {
     fit: "alto",
   });
   drawSprite(ctx, game.assets, "cuchi_escolar", 420, GROUND - 70, 58, 70, t, {

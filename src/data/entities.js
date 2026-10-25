@@ -1,33 +1,50 @@
 export const ENTITIES = {
   // --- Obstáculos de suelo (saltar) ---
-  silla: {
+  tranquera: {
     kind: "obstaculo",
-    sprite: "silla",
-    w: 50,
+    sprite: "tranquera",
+    w: 55, // proporción del PNG (3360x3049)
     h: 50,
     penal: 5,
     zona: "colegio",
   },
-  caja: {
-    kind: "obstaculo",
-    sprite: "caja",
-    w: 70,
-    h: 70,
-    penal: 5,
-    zona: "colegio",
-  },
-  oficinista: {
-    kind: "obstaculo",
-    sprite: "oficinista",
-    w: 50,
-    h: 85,
-    penal: 6,
-  },
-  tacho: { kind: "obstaculo", sprite: "tacho", w: 50, h: 65, penal: 5 },
+  // caja: {
+  //   kind: "obstaculo",
+  //   sprite: "caja",
+  //   w: 70,
+  //   h: 70,
+  //   penal: 5,
+  //   zona: "colegio",
+  // },
+  // oficinista: {
+  //   kind: "obstaculo",
+  //   sprite: "oficinista",
+  //   w: 50,
+  //   h: 85,
+  //   penal: 6,
+  // },
+  tacho: { kind: "obstaculo", sprite: "tacho", w: 57, h: 65, penal: 5 }, // PNG 2687x3069
   alpaca: { kind: "obstaculo", sprite: "alpaca", w: 113, h: 95, penal: 8 }, // misma proporción que su PNG (6107x5132)
-  cono: { kind: "obstaculo", sprite: "cono", w: 30, h: 40, penal: 2 },
-  banca: { kind: "obstaculo", sprite: "banca", w: 100, h: 55, penal: 5 },
-  bache: { kind: "obstaculo", sprite: "bache", w: 90, h: 22, penal: 3 },
+  cono: { kind: "obstaculo", sprite: "cono", w: 37, h: 40, penal: 2 }, // PNG 2205x2408
+  // Charcos y huecos: el hitbox es una franja delgada a la altura de los pies, pero el dibujo
+  // (arte) va hundido en la pista con su forma real, para que no parezca parado de canto.
+  pichi: {
+    kind: "obstaculo",
+    sprite: "pichi",
+    w: 100,
+    h: 12,
+    penal: 5,
+    arte: { w: 110, h: 27, ox: -5, oy: 7 }, // PNG 4620x1131: de GROUND-5 a GROUND+22 (echado en la pista)
+    brillo: true, // reflejos de charco (ver RunnerScene.brilloCharco)
+  },
+  bache: {
+    kind: "obstaculo",
+    sprite: "bache",
+    w: 90,
+    h: 16,
+    penal: 3,
+    arte: { w: 96, h: 46, ox: -3, oy: 0 }, // PNG 3952x1894: de GROUND-16 a GROUND+30
+  },
 
   // --- Obstáculos aéreos (agacharse) ---
   proyector: {
@@ -57,10 +74,10 @@ export const ENTITIES = {
   mototaxi: { kind: "pickup", sprite: "mototaxi", w: 96, h: 66, boost: 2.5 }, // 2.5 s a 1.6x de velocidad, sin choques
 
   // --- Eventos (personajes) ---
-  cerdo: { kind: "evento", evento: "cerdo", sprite: "cerdo", w: 80, h: 150 },
+  cerdo: { kind: "evento", evento: "cerdo", sprite: "cerdo", w: 80, h: 120 },
   oso: { kind: "evento", evento: "oso", sprite: "oso", w: 80, h: 92 },
   rata: { kind: "evento", evento: "rata", sprite: "rata", w: 56, h: 44 },
-  perro: { kind: "evento", evento: "perro", sprite: "perro", w: 64, h: 56 },
+  perro: { kind: "evento", evento: "perro", sprite: "perro", w: 64, h: 90 },
   gallinazo: {
     kind: "evento",
     evento: "gallinazo",

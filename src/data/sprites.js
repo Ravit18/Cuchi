@@ -1,3 +1,5 @@
+import { EDAD_ANCIANO, ETAPA_ESCOLAR } from "../core/constants.js";
+
 export const SPRITES = {
   // Cuchi (retratos por etapa de vida, para diálogos)
   cuchi_escolar: { color: "#c4743f", label: "Cuchi" },
@@ -75,17 +77,20 @@ export const SPRITES = {
 
   rata: { color: "#8c8c99", label: "Rata" },
   mototaxi: { color: "#e2552f", label: "Mototaxi" },
+  mototaxi_escolar: { color: "#e2552f", label: "Mototaxi" },
+  mototaxi_trabajador: { color: "#e2552f", label: "Mototaxi" },
+  mototaxi_anciano: { color: "#e2552f", label: "Mototaxi" },
 
   // Obstáculos y objetos
-  silla: { color: "#7a5a3a", label: "silla" },
-  caja: { color: "#a8885a", label: "cajas" },
-  oficinista: { color: "#6a8a7a", label: "oficinista" },
+  tranquera: { color: "#7a5a3a", label: "tranquera" },
+  // caja: { color: "#a8885a", label: "cajas" },
+  // oficinista: { color: "#6a8a7a", label: "oficinista" },
   proyector: { color: "#5a6a8a", label: "proyector" },
   tacho: { color: "#5a7a5a", label: "tacho" },
   cono: { color: "#e07b30", label: "cono" },
-  banca: { color: "#6a5a4a", label: "banca" },
+  pichi: { color: "#6a5a4a", label: "pichi" },
   cartel: { color: "#8a5a7a", label: "cartel" },
-  bache: { color: "#4a4a55", label: "bache" },
+  bache: { color: "#4a4a55", label: "pichi" },
   emoliente: { color: "#e6c76a", label: "emoliente" },
 
   // Metas de cada nivel
@@ -104,6 +109,11 @@ export const SPRITES = {
 export function spriteSegunEstado(nombre, state) {
   if (nombre === "perro") {
     return state && state.ayudoRata ? "perro_like" : "perro_dislike";
+  }
+  if (nombre === "mototaxi" && Number.isFinite(state?.edad)) {
+    if (state.edad >= EDAD_ANCIANO) return "mototaxi_anciano";
+    if (state.edad >= ETAPA_ESCOLAR) return "mototaxi_trabajador";
+    return "mototaxi_escolar";
   }
   return nombre;
 }

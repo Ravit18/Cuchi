@@ -20,14 +20,14 @@ Prueba automática (un bot juega todo el juego sin navegador): `npm test`
 
 ## Controles
 
-| Acción | Tecla |
-|---|---|
-| Saltar | Espacio, Flecha arriba, W |
-| Agacharse | Flecha abajo, S |
-| Avanzar diálogo / elegir | Espacio, Enter, flechas, 1-2 |
-| Correr (gasta aliento y envejece un poco más) | Shift, Flecha derecha o D (mantener) |
-| Pausa (continuar / reintentar / menú) | ESC o P (también se pausa solo al cambiar de ventana) |
-| Menú en un final | M |
+| Acción                                        | Tecla                                                 |
+| --------------------------------------------- | ----------------------------------------------------- |
+| Saltar                                        | Espacio, Flecha arriba, W                             |
+| Agacharse                                     | Flecha abajo, S                                       |
+| Avanzar diálogo / elegir                      | Espacio, Enter, flechas, 1-2                          |
+| Correr (gasta aliento y envejece un poco más) | Shift, Flecha derecha o D (mantener)                  |
+| Pausa (continuar / reintentar / menú)         | ESC o P (también se pausa solo al cambiar de ventana) |
+| Menú en un final                              | M                                                     |
 
 **Modo debug:** tecla `` ` `` (acento grave). Luego: `N` completa el nivel, `T` +20 años, `K` deja a Cuchi a punto de hacerse anciano, `B` muestra hitboxes.
 
@@ -36,26 +36,26 @@ Prueba automática (un bot juega todo el juego sin navegador): `npm test`
 Un solo runner horizontal, un carril, de izquierda a derecha. Todo gira alrededor de **`game.state.edad`**:
 **no se pierde tiempo, se envejece**. El cronómetro de tardanza (`game.state.tiempo`) solo **suma**.
 
-| Qué pasa | Efecto |
-|---|---|
-| El reloj corre | Cuchi envejece: `envejecimiento` años/s según el nivel (0.28 / 0.32 / 0.36) |
+| Qué pasa                  | Efecto                                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| El reloj corre            | Cuchi envejece: `envejecimiento` años/s según el nivel (0.28 / 0.32 / 0.36)                                                      |
 | Edad llega a 65 (anciano) | se vuelve más lento (0.55x), no puede correr (sin mototaxi) y le quedan **10 s de vida**: o llega a la meta o ahí acaba el juego |
-| Chocar con un obstáculo | +2 a +8 años, te frenas y parpadeas (invulnerable ~1 s) |
-| Emoliente / Oso perezoso | -4 años / -6 años (**te rejuvenecen**) |
-| Mototaxi | 2.5 s a 1.6x de velocidad, sin choques (prohibido si ya es anciano) |
-| Coima del Gallinazo | pagar: -S/ 10 y +5 años. Esquivar: 50% de perder 10 años y que el Zorro se acerque |
-| Ayudar a la Rata | -S/ 5 y +4 años, **pero el Perro te da atajos** (N2 y N3) |
-| No ayudar a la Rata | el Perro no te enseña atajos: ~1700 px más de recorrido en N3 |
-| Llegar a la meta | pasa al siguiente nivel con **la misma edad** (ya no hay bonus de tiempo) |
+| Chocar con un obstáculo   | +2 a +8 años, te frenas y parpadeas (invulnerable ~1 s)                                                                          |
+| Emoliente / Oso perezoso  | -4 años / -6 años (**te rejuvenecen**)                                                                                           |
+| Mototaxi                  | 2.5 s a 1.6x de velocidad, sin choques (prohibido si ya es anciano)                                                              |
+| Coima del Gallinazo       | pagar: -S/ 10 y +5 años. Esquivar: 50% de perder 10 años y que el Zorro se acerque                                               |
+| Ayudar a la Rata          | -S/ 5 y +4 años, **pero el Perro te da atajos** (N2 y N3)                                                                        |
+| No ayudar a la Rata       | el Perro no te enseña atajos: ~1700 px más de recorrido en N3                                                                    |
+| Llegar a la meta          | pasa al siguiente nivel con **la misma edad** (ya no hay bonus de tiempo)                                                        |
 
 El reloj se pausa durante los diálogos (Cuchi no envejece mientras habla), pero **sigue envejeciendo**
 en el mini-juego de machacar Espacio (la clase del Profe: 1.2 años/s).
 
-| Nivel | Qué cambia | Final malo | Final bueno |
-|---|---|---|---|
-| 1 La última clase | empieza **en el colegio** y sale a la calle, Profe (mini-juego), Oso | `caminando` | pasa al 2 |
-| 2 El callejón del Zorro | Zorro persigue (avanza solo, barra de distancia), Rata, Perro, Gallinazo | `robo` | pasa al 3 |
-| 3 Corre, Cuchi, corre | envejeces más rápido, Mototaxi, atajos | `comido` | `victoria` |
+| Nivel                   | Qué cambia                                                               | Final malo  | Final bueno |
+| ----------------------- | ------------------------------------------------------------------------ | ----------- | ----------- |
+| 1 La última clase       | empieza **en el colegio** y sale a la calle, Profe (mini-juego), Oso     | `caminando` | pasa al 2   |
+| 2 El callejón del Zorro | Zorro persigue (avanza solo, barra de distancia), Rata, Perro, Gallinazo | `robo`      | pasa al 3   |
+| 3 Corre, Cuchi, corre   | envejeces más rápido, Mototaxi, atajos                                   | `comido`    | `victoria`  |
 
 ## El Yapa
 
@@ -122,17 +122,17 @@ Obstáculo de suelo: alto <= 110 y ancho <= 100. Entre dos obstáculos, >= 500 p
 3. Si el PNG no existe, el juego dibuja un rectángulo de color: se puede ir integrando de a poco.
 4. El sprite se estira al rectángulo de colisión, así que conviene respetar estas proporciones (px):
 
-| Sprite | Tamaño |
-|---|---|
-| `cuchi_escolar_run/jump/hit` | 54 x 66 (`cuchi_escolar_duck`: 54 x 38) |
-| `cuchi_trabajador_run/jump/hit` | 60 x 72 (`cuchi_trabajador_duck`: 60 x 40) |
-| `cuchi_anciano_run/jump/hit` | 58 x 68 (`cuchi_anciano_duck`: 58 x 40) |
-| retratos: `cuchi_escolar/trabajador/anciano` | cuadrados 110 x 110 |
-| `cerdo` 80x100 · `oso` 80x92 · `gallinazo` 70x96 · `perro` 64x56 · `rata` 56x44 · `zorro` 90x62 · `mototaxi` 96x66 | |
-| `alpaca` 85x95 · `oficinista` 50x85 · `tacho` 50x65 · `caja` 70x70 · `silla` 50x50 · `cono` 30x40 · `banca` 100x55 · `bache` 90x22 | |
-| `proyector` 90x40 · `cartel` 100x50 (cuelgan del aire) · `emoliente` 36x48 | |
-| `meta_paradero` 440x128 (bus: PNG 1867x543 recortado, proporción 3.44:1) · `meta_salida` 170x220 · `meta_casa` 200x220 | |
-| `fin_caminando/robo/comido/victoria` 260x200 · retratos de diálogo (nombre del personaje) cuadrados 110x110 | |
+| Sprite                                                                                                                             | Tamaño                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `cuchi_escolar_run/jump/hit`                                                                                                       | 54 x 66 (`cuchi_escolar_duck`: 54 x 38)    |
+| `cuchi_trabajador_run/jump/hit`                                                                                                    | 60 x 72 (`cuchi_trabajador_duck`: 60 x 40) |
+| `cuchi_anciano_run/jump/hit`                                                                                                       | 58 x 68 (`cuchi_anciano_duck`: 58 x 40)    |
+| retratos: `cuchi_escolar/trabajador/anciano`                                                                                       | cuadrados 110 x 110                        |
+| `cerdo` 80x100 · `oso` 80x92 · `gallinazo` 70x96 · `perro` 64x56 · `rata` 56x44 · `zorro` 90x62 · `mototaxi` 96x66                 |                                            |
+| `alpaca` 85x95 · `oficinista` 50x85 · `tacho` 50x65 · `caja` 70x70 · `silla` 50x50 · `cono` 30x40 · `pichi` 100x55 · `bache` 90x22 |                                            |
+| `proyector` 90x40 · `cartel` 100x50 (cuelgan del aire) · `emoliente` 36x48                                                         |                                            |
+| `meta_paradero` 440x128 (bus: PNG 1867x543 recortado, proporción 3.44:1) · `meta_salida` 170x220 · `meta_casa` 200x220             |                                            |
+| `fin_caminando/robo/comido/victoria` 260x200 · retratos de diálogo (nombre del personaje) cuadrados 110x110                        |                                            |
 
 Los fondos con parallax hoy se generan por código (`core/background.js`); incluyen **el cerro del Centro
 de Lima** (perfil con casitas y ventanitas prendidas) y, en el Nivel 1, el muro del colegio del tramo

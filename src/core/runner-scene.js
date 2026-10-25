@@ -40,10 +40,14 @@ function solapa(a, b) {
 export class RunnerScene {
   constructor(level) {
     this.level = level;
-    this.bg = new Background(level.paleta, level.semilla ?? level.num * 11 + 5, {
-      colegioHasta: level.colegioHasta || 0,
-      peligro: level.peligro || false,
-    });
+    this.bg = new Background(
+      level.paleta,
+      level.semilla ?? level.num * 11 + 5,
+      {
+        colegioHasta: level.colegioHasta || 0,
+        peligro: level.peligro || false,
+      },
+    );
   }
 
   enter(game) {
@@ -124,12 +128,50 @@ export class RunnerScene {
     const L = this.level;
     while (this.generado < this.dist + W + L.infinito.tramo) {
       const hasta = this.generado + L.infinito.tramo;
-      for (const s of armarTramo(L, this.prox, hasta)) this.entities.push(this.crearEntidad(s));
+      for (const s of armarTramo(L, this.prox, hasta))
+        this.entities.push(this.crearEntidad(s));
       this.generado = hasta;
     }
     this.entities = this.entities
       .filter((e) => e.x > this.dist - 600)
       .sort((a, b) => a.x - b.x);
+  }
+
+  // Reflejos de un charco: brillo que respira, una onda que se abre y un destello que lo cruza
+  brilloCharco(ctx, x, y, w, h, fase) {
+    const t = this.t + fase;
+    ctx.save();
+    // brillo amarillo claro en el centro, como luz que se refleja en lo mojado
+    ctx.fillStyle = "rgba(255,236,140,0.55)";
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.47, y + h * 0.5, w * 0.2, h * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,255,235,${0.55 + 0.2 * Math.sin(t * 3)})`;
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.36, y + h * 0.4, w * 0.1, h * 0.12, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,235,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.52, y + h * 0.46, w * 0.035, h * 0.07, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // onda que se abre cada 2 s, como si cayera una gotita
+    const o = (t * 0.5) % 1;
+    ctx.strokeStyle = `rgba(255,250,210,${0.5 * (1 - o)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.5, y + h * 0.55, w * (0.05 + 0.18 * o), h * (0.06 + 0.2 * o), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // destello de luz de poste que cruza el charco
+    const p = (t * 0.45) % 1.8;
+    if (p < 1) {
+      const sx = x + w * (0.25 + 0.5 * p),
+        sy = y + h * 0.4,
+        k = Math.sin(Math.PI * p);
+      ctx.fillStyle = `rgba(255,255,255,${0.8 * k})`;
+      ctx.fillRect(sx - 5 * k, sy - 0.75, 10 * k, 1.5);
+      ctx.fillRect(sx - 0.75, sy - 3 * k, 1.5, 6 * k);
+    }
+    ctx.restore();
   }
 
   // 0 al empezar, 1 en la dificultad máxima (solo modo infinito)
@@ -148,8 +190,13 @@ export class RunnerScene {
     const L = this.level;
     if (!L.infinito) return L.envejecimiento || 0.4;
     // pasada la dificultad máxima sigue subiendo sin tope: nadie corre para siempre
-    const extra = Math.max(0, this.dist / L.infinito.dificilEn - 1) * L.envejecimientoExtra;
-    return L.envejecimiento + (L.envejecimientoMax - L.envejecimiento) * this.dificultad() + extra;
+    const extra =
+      Math.max(0, this.dist / L.infinito.dificilEn - 1) * L.envejecimientoExtra;
+    return (
+      L.envejecimiento +
+      (L.envejecimientoMax - L.envejecimiento) * this.dificultad() +
+      extra
+    );
   }
 
   get metros() {
@@ -161,7 +208,10 @@ export class RunnerScene {
     const P = this.level.puntaje;
     this.racha++;
     this.mejorRacha = Math.max(this.mejorRacha, this.racha);
-    const mult = Math.min(P.multMax, 1 + Math.floor(this.racha / P.rachaPorNivel));
+    const mult = Math.min(
+      P.multMax,
+      1 + Math.floor(this.racha / P.rachaPorNivel),
+    );
     if (mult > this.mult) {
       this.flotante(`¡Racha x${mult}!`, "#f2c75c");
       this.game.audio.efecto("racha");
@@ -270,7 +320,8 @@ export class RunnerScene {
     }
     const antes = Math.ceil(this.vidaAnciano);
     this.vidaAnciano -= dt;
-    if (Math.ceil(this.vidaAnciano) < antes && antes < VIDA_ANCIANO) this.game.audio.efecto("latido");
+    if (Math.ceil(this.vidaAnciano) < antes && antes < VIDA_ANCIANO)
+      this.game.audio.efecto("latido");
     if (this.vidaAnciano <= 0) {
       this.fallar(this.level.finales.sinTiempo);
       return true;
@@ -316,7 +367,13 @@ export class RunnerScene {
       if (P) {
         this.emolientes++;
         this.puntos += P.bonusEmoliente * this.mult;
-        this.floaters.push({ texto: `+${P.bonusEmoliente * this.mult}`, color: "#f2c75c", t: 0, x: PX + 30, y: GROUND - 160 });
+        this.floaters.push({
+          texto: `+${P.bonusEmoliente * this.mult}`,
+          color: "#f2c75c",
+          t: 0,
+          x: PX + 30,
+          y: GROUND - 160,
+        });
       }
     }
     if (e.boost && etapaDe(this.game.state.edad) !== "anciano") {
@@ -514,7 +571,12 @@ export class RunnerScene {
         continue;
       }
       if (e.hit) continue;
-      if (L.puntaje && e.kind === "obstaculo" && !e.contado && r.x + r.w < pr.x) {
+      if (
+        L.puntaje &&
+        e.kind === "obstaculo" &&
+        !e.contado &&
+        r.x + r.w < pr.x
+      ) {
         e.contado = true;
         this.esquivo();
         continue;
@@ -577,6 +639,7 @@ export class RunnerScene {
 
       // algunas entidades se dibujan más grandes que su hitbox (el cartel con su poste)
       const a = e.arte;
+      if (e.brillo && !e.hit) ctx.globalAlpha = 0.92; // el charco deja ver un poco la pista
       drawSprite(
         ctx,
         game.assets,
@@ -586,8 +649,11 @@ export class RunnerScene {
         a ? a.w : r.w,
         a ? a.h : r.h,
         this.t,
-        e.kind === "evento" ? { fit: "alto" } : undefined,
+        e.kind === "evento" || e.sprite === "mototaxi"
+          ? { fit: "alto" }
+          : undefined,
       );
+      if (e.brillo) this.brilloCharco(ctx, r.x + a.ox, r.y + a.oy, a.w, a.h, e.x * 0.013);
       ctx.globalAlpha = 1;
       if (game.hitboxes) {
         ctx.strokeStyle = "#00ff88";
@@ -600,17 +666,17 @@ export class RunnerScene {
     if (L.persecucion) {
       const frac = Math.max(0, Math.min(1, this.gap / L.persecucion.gapMax));
       const zx = PX - 18 - 90 - frac * 110;
-      drawSprite(ctx, game.assets, "zorro", zx, GROUND - 62, 90, 62, this.t, {
-        fit: "alto", // si no, sale aplastado: el PNG del zorro no mide 90x62
+      drawSprite(ctx, game.assets, "zorro", zx, GROUND - 110, 90, 120, this.t, {
+        fit: "alto", // -> sprite del zorro
       });
     }
 
-    // Mototaxi bajo Cuchi
+    // Mototaxi bajo Cuchi: el sprite sigue la etapa actual de Cuchi.
     if (this.boost > 0)
       drawSprite(
         ctx,
         game.assets,
-        "mototaxi",
+        spriteSegunEstado("mototaxi", game.state),
         PX - 48,
         GROUND - 66,
         96,

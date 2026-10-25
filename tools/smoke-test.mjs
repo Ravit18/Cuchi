@@ -190,6 +190,27 @@ function check(nombre, cond, detalle = "") {
   if (!cond) fallos++;
 }
 
+// La mototaxi cambia con la etapa de vida de Cuchi.
+{
+  const etapas = [
+    [EDAD_INICIAL, "mototaxi_escolar"],
+    [18, "mototaxi_trabajador"],
+    [EDAD_ANCIANO, "mototaxi_anciano"],
+  ];
+  const correctos = etapas.every(
+    ([edad, esperado]) =>
+      SPRITES[esperado] &&
+      spriteSegunEstado("mototaxi", { edad }) === esperado,
+  );
+  check(
+    "La mototaxi usa el sprite correspondiente a la edad",
+    correctos,
+    etapas
+      .map(([edad, esperado]) => `${edad} años -> ${esperado}`)
+      .join(", "),
+  );
+}
+
 // 0) Integridad de datos
 {
   let ok = true;

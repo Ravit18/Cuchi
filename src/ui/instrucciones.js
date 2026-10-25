@@ -376,7 +376,7 @@ function escenita(ctx, game, x, y, w, h, t, modo) {
   if (modo === "saltar") {
     // un cono pasa por debajo justo cuando Cuchi está en lo alto
     const ox = cx + (0.55 - p) * (w + 40);
-    drawSprite(ctx, game.assets, "cono", ox - 10, suelo - 26, 20, 26, t);
+    drawSprite(ctx, game.assets, "cono", ox - 12, suelo - 26, 24, 26, t); // proporción del PNG
     if (p > 0.3 && p < 0.8) {
       cy -= Math.sin(((p - 0.3) / 0.5) * Math.PI) * 34;
       accion = "jump";
