@@ -382,7 +382,7 @@ export class HistoriaScene {
 
 function paradero(ctx, game, t, h, fondo) {
   fondo.draw(ctx, t * 8, t);
-  drawSprite(ctx, game.assets, "meta_paradero", 540, GROUND - 96, 330, 96, t);
+  drawSprite(ctx, game.assets, "meta_paradero", 510, GROUND - 100, 388, 100, t); // misma forma que el PNG (3.88)
   const bote = Math.abs(Math.sin(t * 3)) * 2;
   drawSprite(
     ctx,
@@ -403,11 +403,11 @@ function paradero(ctx, game, t, h, fondo) {
 // Chino lleno con gente y el cuy atras (para la historia noma)
 function combi(ctx, game, t, h, cuchi, anios) {
   FONDOS.dia.draw(ctx, t * 14, t);
-  const bx = 250,
-    bw = 520;
-  const k = bw / 1867; // escala del PNG (1867 x 543)
-  const bh = 543 * k;
-  const by = GROUND + 6 - 502 * k; // en el PNG, y=502 es el piso de las ruedas
+  const bx = 240,
+    bw = 540;
+  const k = bw / 5330; // escala del PNG (5330 x 1373)
+  const bh = 1373 * k;
+  const by = GROUND + 4 - 1365 * k; // en el PNG, y=1365 es el piso de las ruedas
   // pasan coordenadas del PNG a coordenadas de escena
   const X = (sx) => bx + sx * k;
   const Y = (sy) => by + sy * k;
@@ -421,7 +421,7 @@ function combi(ctx, game, t, h, cuchi, anios) {
     const f = (t * 0.8 + e * 0.25) % 1;
     ctx.fillStyle = `rgba(60,60,70,${0.45 * (1 - f)})`;
     ctx.beginPath();
-    ctx.arc(bx - 6 - f * 70, Y(470) - f * 30, 8 + f * 18, 0, Math.PI * 2);
+    ctx.arc(bx - 6 - f * 70, Y(1150) - f * 30, 8 + f * 18, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -437,22 +437,21 @@ function combi(ctx, game, t, h, cuchi, anios) {
     "#7a4a2a",
     "#a8705a",
   ];
-  const cabezas = [
-    545, 620, 730, 790, 875, 985, 1060, 1130, 1210, 1285, 1340, 1410, 1460,
-  ];
+  // una por asiento, en las ventanillas de pasajeros (x del PNG)
+  const cabezas = Array.from({ length: 13 }, (_, i) => 1560 + i * 235);
   cabezas.forEach((sx, i) => {
     const bob = Math.sin(t * 3 + i * 1.7) * 1.5; // el traqueteo del tráfico
     ctx.fillStyle = PIEL[i % PIEL.length];
     ctx.beginPath();
-    ctx.arc(X(sx), Y(196) + bob, 7, 0, Math.PI * 2);
+    ctx.arc(X(sx), Y(500) + bob, 7, 0, Math.PI * 2);
     ctx.fill();
   });
 
   // Cuchi pegado al vidrio de la ventana del fondo (la de más atrás)
-  const vx = X(98),
-    vy = Y(88),
-    vw = X(224) - X(98),
-    vh = Y(232) - Y(88);
+  const vx = X(259),
+    vy = Y(220),
+    vw = X(667) - X(259),
+    vh = Y(580) - Y(220);
   ctx.save();
   ctx.beginPath();
   ctx.rect(vx, vy, vw, vh);
@@ -559,46 +558,6 @@ function autoridad(ctx, game, t, h, fondo) {
 
 function emoliente(ctx, game, t, h, fondo) {
   fondo.draw(ctx, 400, t);
-  // carretilla del emolientero
-  const cx = 520;
-  ctx.fillStyle = "#8a4a2a";
-  ctx.fillRect(cx, GROUND - 60, 120, 40);
-  ctx.fillStyle = "#f2c75c";
-  ctx.fillRect(cx, GROUND - 66, 120, 8);
-  ctx.fillStyle = "#14111c";
-  ctx.beginPath();
-  ctx.arc(cx + 20, GROUND - 12, 12, 0, Math.PI * 2);
-  ctx.arc(cx + 100, GROUND - 12, 12, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#f4e6c8";
-  ctx.font = `bold 12px ${FUENTE}`;
-  ctx.textAlign = "center";
-  ctx.fillText("EMOLIENTE S/ 1", cx + 60, GROUND - 36);
-  drawSprite(
-    ctx,
-    game.assets,
-    "emoliente",
-    cx + 42,
-    GROUND - 66 - 48,
-    36,
-    48,
-    t,
-  );
-  // vaporcito
-  ctx.strokeStyle = "rgba(255,255,255,0.35)";
-  ctx.lineWidth = 2;
-  for (let k = 0; k < 3; k++) {
-    const f = (t * 0.6 + k / 3) % 1;
-    ctx.beginPath();
-    ctx.moveTo(cx + 54 + k * 6, GROUND - 120 - f * 40);
-    ctx.quadraticCurveTo(
-      cx + 64 + k * 6,
-      GROUND - 130 - f * 40,
-      cx + 54 + k * 6,
-      GROUND - 140 - f * 40,
-    );
-    ctx.stroke();
-  }
   drawSprite(ctx, game.assets, "oso", 660, GROUND - 92, 80, 92, t);
   drawSprite(ctx, game.assets, "cuchi_escolar", 400, GROUND - 70, 58, 70, t, {
     fit: "alto",

@@ -39,17 +39,21 @@ export const ENTITIES = {
     aire: true,
     zona: "colegio",
   },
+  // El PNG trae el poste hasta el suelo: se dibuja entero (arte) pero solo choca la parte
+  // de los letreros (w x h), que termina a 60 px del suelo como los demás colgados.
+  // En el PNG (6144x9614) los letreros ocupan el 69 % de arriba; el poste, el 31 % de abajo.
   cartel: {
     kind: "obstaculo",
     sprite: "cartel",
-    w: 100,
-    h: 50,
+    w: 112,
+    h: 121,
     penal: 5,
     aire: true,
+    arte: { w: 123, h: 192, ox: -5.5, oy: -11 }, // dibujo respecto del hitbox: poste hasta el suelo
   },
 
   // --- Pickups ---
-  emoliente: { kind: "pickup", sprite: "emoliente", w: 36, h: 48, joven: 4 },
+  emoliente: { kind: "pickup", sprite: "emoliente", w: 42, h: 42, joven: 4 }, // PNG cuadrado
   mototaxi: { kind: "pickup", sprite: "mototaxi", w: 96, h: 66, boost: 2.5 }, // 2.5 s a 1.6x de velocidad, sin choques
 
   // --- Eventos (personajes) ---

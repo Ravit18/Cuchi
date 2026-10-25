@@ -53,7 +53,7 @@ export const SPRITES = {
     color: "#d9772b",
     label: "Zorro",
     fps: 8,
-    archivos: ["zorro", "zorro_2"],
+    archivos: ["zorro", "zorro_2", "zorro_3"],
   },
   gallinazo: {
     color: "#33333d",

@@ -304,7 +304,8 @@ function titulo(ctx, texto, x, y) {
 
 // Dibuja un sprite dentro de una caja respetando su proporción
 function cajita(ctx, game, sprite, x, y, w, h, t) {
-  const def = ENTITIES[sprite] || { w, h };
+  const e = ENTITIES[sprite];
+  const def = (e && (e.arte || e)) || { w, h }; // si tiene arte (cartel con poste), se ve entero
   const k = Math.min(w / def.w, h / def.h);
   const dw = def.w * k,
     dh = def.h * k;
@@ -383,7 +384,8 @@ function escenita(ctx, game, x, y, w, h, t, modo) {
   }
   if (modo === "agachar") {
     const ox = cx + (0.55 - p) * (w + 60);
-    drawSprite(ctx, game.assets, "cartel", ox - 28, suelo - 58, 56, 22, t);
+    // cartel con su poste (misma forma que el PNG): los letreros quedan arriba de Cuchi agachado
+    drawSprite(ctx, game.assets, "cartel", ox - 24, suelo - 76, 49, 76, t);
     if (p > 0.32 && p < 0.78) {
       accion = "duck";
       alto = 24;

@@ -575,14 +575,16 @@ export class RunnerScene {
       if (r.x + r.w < -50) continue;
       ctx.globalAlpha = e.hit ? 0.35 : 1;
 
+      // algunas entidades se dibujan más grandes que su hitbox (el cartel con su poste)
+      const a = e.arte;
       drawSprite(
         ctx,
         game.assets,
         spriteSegunEstado(e.sprite, game.state), // -> solo para el perro
-        r.x,
-        r.y,
-        r.w,
-        r.h,
+        a ? r.x + a.ox : r.x,
+        a ? r.y + a.oy : r.y,
+        a ? a.w : r.w,
+        a ? a.h : r.h,
         this.t,
         e.kind === "evento" ? { fit: "alto" } : undefined,
       );

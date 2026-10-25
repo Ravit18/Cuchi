@@ -26,7 +26,7 @@ export const level1 = {
     pabellon: "#3a3563",
   },
 
-  meta: { sprite: "meta_paradero", etiqueta: "PARADERO", w: 440, h: 128 },
+  meta: { sprite: "meta_paradero", etiqueta: "PARADERO", w: 582, h: 150 }, // proporción del PNG (5330x1373)
   persecucion: null,
 
   intro: [

@@ -38,8 +38,9 @@ export const infinito = {
     desde: 900, // primer obstáculo
     separacion: { inicio: [620, 980], final: [500, 700] },
     aire: { inicio: 0.2, final: 0.4 }, // probabilidad de obstáculo colgado
-    emoliente: { primero: 1600, inicio: [1800, 2600], final: [3600, 5000] },
-    oso: { primero: 7000, inicio: [9000, 12000], final: [14000, 18000] },
+    // ayudas escasas: si sobran, el niño (más rápido) junta emolientes y no envejece nunca
+    emoliente: { primero: 2600, inicio: [3600, 5000], final: [7000, 9500] },
+    oso: { primero: 12000, inicio: [18000, 24000], final: [28000, 36000] },
     mototaxi: { primero: 4500, inicio: [7000, 10000], final: [9000, 13000] },
   },
 
