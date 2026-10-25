@@ -11,16 +11,18 @@ export const level2 = {
   longitud: 13500,
   envejecimiento: 0.32, // años por segundo
 
+  peligro: true, // callejón: postes malogrados, rejas, pintas y viñeta roja si el Zorro se acerca
   paleta: {
-    cielo: "#1b2340",
-    lejos: "#2a3358",
-    cerca: "#38426b",
-    suelo: "#2b2d3a",
-    ventana: "#f2c75c",
-    cerro: "#232a4c",
-    casita: "#414d78",
+    cielo: "#1a1626",
+    lejos: "#26203a",
+    cerca: "#302842",
+    suelo: "#221e2a",
+    ventana: "#e0a84a", // luz de sodio
+    cerro: "#1f1a30",
+    casita: "#3a3050",
   },
-  meta: { sprite: "meta_salida", etiqueta: "SALIDA", w: 170, h: 220 },
+  // la salida es la reja de su barrio: del callejón desconocido vuelve a su zona segura
+  meta: { sprite: "meta_salida", etiqueta: "MI BARRIO", w: 320, h: 230, dibujo: "reja" },
   persecucion: {
     gapInicial: 280,
     gapMax: 300,
@@ -58,7 +60,7 @@ export const level2 = {
     {
       quien: "cuchi",
       texto:
-        "¡Salí del callejón! Ya veo mi barrio... pero el Zorro viene pisando mis talones.",
+        "¡La reja de mi barrio! Aquí el Zorro ya no se mete: el vigilante y los vecinos lo conocen.",
     },
   ],
 

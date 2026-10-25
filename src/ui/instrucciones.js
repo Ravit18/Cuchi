@@ -2,6 +2,7 @@
 
 import { W, H, EDAD_INICIAL, ETAPA_ESCOLAR, EDAD_ANCIANO, VIDA_ANCIANO } from "../core/constants.js";
 import { drawSprite } from "../core/draw.js";
+import { dibujarMeta } from "../core/meta.js";
 import { ENTITIES } from "../data/entities.js";
 import { LEVELS } from "../levels/index.js";
 import { panel, FUENTE } from "./text.js";
@@ -140,7 +141,7 @@ export class InstruccionesScene {
       const k = Math.min(CAJA_W / L.meta.w, CAJA_H / L.meta.h);
       const w = L.meta.w * k,
         h = L.meta.h * k;
-      drawSprite(ctx, game.assets, L.meta.sprite, x + (CAJA_W - w) / 2, 106 + (CAJA_H - h) / 2, w, h, t);
+      dibujarMeta(ctx, game.assets, L.meta, x + (CAJA_W - w) / 2, 106 + (CAJA_H - h) / 2, w, h, t);
       const tx = x + CAJA_W + 12;
       ctx.textAlign = "left";
       ctx.fillStyle = "#f2c75c";

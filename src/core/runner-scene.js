@@ -18,6 +18,7 @@ import {
 } from "./constants.js";
 import { Player, etapaDe, spriteDe } from "./player.js";
 import { Background } from "./background.js";
+import { dibujarMeta } from "./meta.js";
 import { drawSprite } from "./draw.js";
 import { ENTITIES } from "../data/entities.js";
 import { EVENTOS } from "../data/events.js";
@@ -39,6 +40,7 @@ export class RunnerScene {
     this.level = level;
     this.bg = new Background(level.paleta, level.num * 11 + 5, {
       colegioHasta: level.colegioHasta || 0,
+      peligro: level.peligro || false,
     });
   }
 
@@ -399,21 +401,15 @@ export class RunnerScene {
     // Meta
     const mx = L.longitud - this.dist + PX;
     if (mx < W + 300) {
-      drawSprite(
-        ctx,
-        game.assets,
-        L.meta.sprite,
-        mx,
-        GROUND - L.meta.h,
-        L.meta.w,
-        L.meta.h,
-        this.t,
-      );
-      ctx.fillStyle = "#f2c75c";
-      ctx.font = `bold 20px ${FUENTE}`;
-      ctx.textAlign = "center";
-      ctx.fillText(L.meta.etiqueta, mx + L.meta.w / 2, GROUND - L.meta.h - 10);
-      ctx.textAlign = "left";
+      dibujarMeta(ctx, game.assets, L.meta, mx, GROUND - L.meta.h, L.meta.w, L.meta.h, this.t);
+      if (!L.meta.dibujo) {
+        // las metas dibujadas ya traen su propio letrero
+        ctx.fillStyle = "#f2c75c";
+        ctx.font = `bold 20px ${FUENTE}`;
+        ctx.textAlign = "center";
+        ctx.fillText(L.meta.etiqueta, mx + L.meta.w / 2, GROUND - L.meta.h - 10);
+        ctx.textAlign = "left";
+      }
     }
 
     // Entidades
@@ -481,6 +477,11 @@ export class RunnerScene {
       ctx.lineWidth = 1;
       ctx.strokeRect(pr.x, pr.y, pr.w, pr.h);
     }
+
+    const cercaZorro = L.persecucion
+      ? 1 - Math.max(0, Math.min(1, this.gap / L.persecucion.gapMax))
+      : 0;
+    this.bg.encima(ctx, this.t, cercaZorro);
 
     ctx.restore();
 

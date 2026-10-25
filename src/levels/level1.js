@@ -20,8 +20,10 @@ export const level1 = {
     ventana: "#f2c75c",
     cerro: "#2b2850",
     casita: "#4a4470",
-    colegio: "#8a7a4a",
-    colegioOscuro: "#5f5433",
+    colegio: "#6b6491", // muro crema bajo la luna
+    colegioOscuro: "#4f4877",
+    colegioZocalo: "#5c2d4f", // granate de colegio nacional
+    pabellon: "#3a3563",
   },
 
   meta: { sprite: "meta_paradero", etiqueta: "PARADERO", w: 440, h: 128 },

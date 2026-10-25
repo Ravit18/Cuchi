@@ -65,6 +65,36 @@ export class Background {
       }
       return { ...c, edificios };
     });
+
+    // Modo callejón peligroso: ventanas apagadas o que parpadean, rejas, pintas,
+    // nubes que tapan la luna y postes con focos malogrados
+    this.peligro = !!opciones.peligro;
+    if (this.peligro) {
+      const r2 = rng(seed + 999); // aparte, para no mover la ciudad de los otros niveles
+      const pintas = ["ZRR", "B-13", "LOS ZORROS", "TE VEO", "NO PASES", "Z"];
+      const colores = ["#d9534f", "#6fc3e8", "#b57bff", "#e8e070"];
+      this.capas.forEach((capa, ci) => {
+        for (const e of capa.edificios) {
+          e.luces = e.ventanas.map(() => r2());
+          e.rejas = r2() < 0.6;
+          // aviso vecinal pintado arriba en la pared (lejos del suelo: no es obstáculo)
+          e.aviso = ci === 1 && e.w > 110 && e.h > 130 && r2() < 0.5;
+          if (ci === 1 && r2() < 0.55) {
+            e.pinta = {
+              txt: pintas[Math.floor(r2() * pintas.length)],
+              color: colores[Math.floor(r2() * colores.length)],
+              x: 10 + r2() * Math.max(0, e.w - 90),
+              y: 18 + r2() * 40,
+              giro: (r2() - 0.5) * 0.25,
+            };
+          }
+        }
+      });
+      this.nubes = [];
+      for (let k = 0; k < 6; k++) {
+        this.nubes.push({ x: r2() * (W + 300), y: 60 + r2() * 120, w: 120 + r2() * 160, vel: 6 + r2() * 10 });
+      }
+    }
   }
 
   // Altura del cerro en una x relativa al inicio de la loma
@@ -100,76 +130,231 @@ export class Background {
     }
   }
 
-  _dibujarColegio(ctx, dist) {
+  // Colegio nacional peruano de noche: pabellón de aulas con tanques de agua,
+  // muro de dos tonos con zócalo granate, alambre en el borde, portada con reja,
+  // nombre pintado, escudo, bandera flameando y "PROMO" en la pared.
+  _dibujarColegio(ctx, dist, t) {
     const p = this.paleta;
     const alto = 175;
-    const muro = p.colegio || "#8a7a4a";
-    const borde = p.colegioOscuro || "#5f5433";
+    const top = GROUND - alto;
     const fin = this.colegioHasta - dist; // borde derecho del muro en pantalla
+    const ancho = Math.min(W, fin);
+    const muro = p.colegio || "#6b6491";
+    const borde = p.colegioOscuro || "#4f4877";
+    const zocalo = p.colegioZocalo || "#5c2d4f";
+    const pabellon = p.pabellon || "#3a3563";
+    const crema = "#e6dcc0";
+    const rojo = "#c8283c";
+    const fuente = '"Trebuchet MS", "Segoe UI", sans-serif';
+    const enPantalla = (x, w) => x + w > 0 && x < W;
 
-    // El muro (vive en el mundo: se mueve al mismo ritmo que Cuchi)
+    // Pabellón de aulas de 2 pisos detrás del muro
+    const pTop = top - 112;
+    const px0 = Math.max(0, 120 - dist);
+    const px1 = Math.min(ancho, this.colegioHasta - 160 - dist);
+    if (px1 > px0) {
+      ctx.fillStyle = pabellon;
+      ctx.fillRect(px0, pTop, px1 - px0, 112);
+      ctx.fillStyle = borde;
+      ctx.fillRect(px0, pTop - 6, px1 - px0, 8); // losa del techo
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(px0, pTop + 54, px1 - px0, 4); // pasadizo del 2do piso
+      // ventanas de aulas (algunas con luz: el turno noche)
+      const desde = Math.floor((dist + px0) / 64) * 64;
+      for (let wx = desde; wx - dist < px1; wx += 64) {
+        const x = wx - dist + 14;
+        if (x < px0 || x + 36 > px1) continue;
+        const i = wx / 64;
+        for (const [fila, wy] of [[0, pTop + 14], [1, pTop + 66]]) {
+          const prendida = (i * 7 + fila * 3) % 5 < 2;
+          ctx.fillStyle = prendida ? "#f2c75c" : "#2a2650";
+          ctx.fillRect(x, wy, 36, 26);
+          ctx.fillStyle = borde;
+          ctx.fillRect(x + 17, wy, 2, 26); // marco
+        }
+        // baranda del pasadizo
+        ctx.fillStyle = "rgba(230,220,192,0.35)";
+        ctx.fillRect(x - 14, pTop + 46, 64, 2);
+      }
+      // tanques de agua negros en el techo
+      const dt0 = Math.floor((dist + px0) / 380) * 380 + 260;
+      for (let wx = dt0; wx - dist < px1; wx += 380) {
+        const x = wx - dist;
+        if (x < px0 || x + 26 > px1 || Math.abs(x + 13 - 820) < 50) continue; // no tapar la luna
+        ctx.fillStyle = "#1a1830";
+        ctx.fillRect(x, pTop - 34, 26, 28);
+        ctx.fillRect(x + 4, pTop - 38, 18, 4);
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.fillRect(x + 4, pTop - 30, 4, 22);
+      }
+    }
+
+    // Asta con la bandera flameando (en el patio, detrás del muro)
+    const asta = 1500 - dist;
+    if (enPantalla(asta - 10, 80)) {
+      const tope = top - 150;
+      ctx.fillStyle = "#b8b4c8";
+      ctx.fillRect(asta, tope, 4, 150);
+      ctx.beginPath();
+      ctx.arc(asta + 2, tope - 3, 4, 0, Math.PI * 2);
+      ctx.fill();
+      const seg = 18,
+        fw = 60,
+        fh = 36;
+      for (let i = 0; i < seg; i++) {
+        const k = i / seg;
+        const ola = (k2) => Math.sin(t * 5 - k2 * 6) * 4 * k2;
+        ctx.fillStyle = k < 1 / 3 || k >= 2 / 3 ? rojo : "#f4f1e8";
+        const x = asta + 4 + k * fw;
+        const y = tope + 4 + ola(k);
+        ctx.fillRect(x, y, fw / seg + 0.6, fh);
+      }
+    }
+
+    // El muro: crema de noche arriba, zócalo granate abajo
     ctx.fillStyle = muro;
-    ctx.fillRect(0, GROUND - alto, Math.min(W, fin), alto);
+    ctx.fillRect(0, top, ancho, alto);
+    ctx.fillStyle = "rgba(255,255,255,0.07)";
+    ctx.fillRect(0, top + 10, ancho, 14);
+    ctx.fillStyle = zocalo;
+    ctx.fillRect(0, GROUND - 46, ancho, 46);
+    ctx.fillStyle = crema;
+    ctx.fillRect(0, GROUND - 49, ancho, 3);
     ctx.fillStyle = borde;
-    ctx.fillRect(0, GROUND - alto, Math.min(W, fin), 10);
+    ctx.fillRect(0, top, ancho, 10);
 
-    // Pilastras cada 180 px
-    ctx.fillStyle = borde;
+    // Pilastras cada 180 px, con su alambre de púas encima
     const desde = Math.floor(dist / 180) * 180;
     for (let wx = desde; wx < this.colegioHasta; wx += 180) {
       const x = wx - dist;
       if (x > W) break;
-      ctx.fillRect(x, GROUND - alto - 6, 18, alto + 6);
+      ctx.fillStyle = borde;
+      ctx.fillRect(x, top - 6, 18, alto + 6);
+      ctx.fillStyle = zocalo;
+      ctx.fillRect(x, GROUND - 46, 18, 46);
+      ctx.fillStyle = "#8e8aa8";
+      ctx.fillRect(x + 7, top - 24, 3, 18);
+    }
+    ctx.strokeStyle = "rgba(190,186,215,0.55)";
+    ctx.lineWidth = 1.5;
+    for (let x = -(dist % 12); x < ancho; x += 12) {
+      ctx.beginPath();
+      ctx.arc(x, top - 14, 6, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
-    // Puerta reja de ingreso (al inicio del nivel)
+    // Portada de ingreso con frontón y reja verde
     const puerta = 300 - dist;
-    if (puerta > -120) {
-      ctx.fillStyle = "#2e3b2e";
-      ctx.fillRect(puerta, GROUND - 120, 120, 120);
-      ctx.strokeStyle = "#7a8a6a";
+    if (enPantalla(puerta - 30, 210)) {
+      ctx.fillStyle = muro;
+      ctx.fillRect(puerta - 26, top - 40, 202, 40);
+      ctx.fillStyle = borde;
+      ctx.beginPath();
+      ctx.moveTo(puerta - 34, top - 40);
+      ctx.lineTo(puerta + 75, top - 82);
+      ctx.lineTo(puerta + 184, top - 40);
+      ctx.fill();
+      ctx.fillStyle = crema;
+      ctx.font = `bold 15px ${fuente}`;
+      ctx.textAlign = "center";
+      ctx.fillText("I.E. N° 2026", puerta + 75, top - 52);
+      ctx.fillStyle = borde;
+      ctx.fillRect(puerta - 26, top - 40, 22, alto + 40);
+      ctx.fillRect(puerta + 154, top - 40, 22, alto + 40);
+      ctx.fillStyle = "#24443f";
+      ctx.fillRect(puerta - 4, top + 14, 158, alto - 14);
+      ctx.strokeStyle = "#5f9a7e";
       ctx.lineWidth = 3;
-      for (let i = 1; i < 6; i++) {
+      for (let i = 1; i < 8; i++) {
         ctx.beginPath();
-        ctx.moveTo(puerta + i * 20, GROUND - 118);
-        ctx.lineTo(puerta + i * 20, GROUND);
+        ctx.moveTo(puerta - 4 + i * 20, top + 18);
+        ctx.lineTo(puerta - 4 + i * 20, GROUND);
         ctx.stroke();
       }
-    }
-
-    // Letrero del colegio
-    const cartel = 900 - dist;
-    if (cartel > -420 && cartel < W) {
-      ctx.fillStyle = "#1d2440";
-      ctx.fillRect(cartel, GROUND - alto - 44, 300, 40);
-      ctx.strokeStyle = "#f2c75c";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cartel, GROUND - alto - 44, 300, 40);
+      ctx.beginPath();
+      ctx.moveTo(puerta - 4, top + 60);
+      ctx.lineTo(puerta + 154, top + 60);
+      ctx.moveTo(puerta + 75, top + 14);
+      ctx.lineTo(puerta + 75, GROUND);
+      ctx.stroke();
       ctx.fillStyle = "#f2c75c";
-      ctx.font = "bold 17px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("I.E. SAN CUCHI", cartel + 150, GROUND - alto - 18);
+      ctx.beginPath();
+      ctx.arc(puerta + 75, top + 5, 7, 0, Math.PI * 2); // foco de la entrada
+      ctx.fill();
+    }
+
+    // Escudo pintado + nombre del colegio en el muro
+    const nombre = 640 - dist;
+    if (enPantalla(nombre, 720)) {
+      this._escudo(ctx, nombre + 40, top + 30, crema, rojo, borde);
       ctx.textAlign = "left";
+      ctx.font = `bold 34px ${fuente}`;
+      ctx.fillStyle = zocalo;
+      ctx.fillText("I.E. EMBLEMÁTICA «SAN CUCHI»", nombre + 112, top + 72);
+      ctx.fillStyle = crema;
+      ctx.fillText("I.E. EMBLEMÁTICA «SAN CUCHI»", nombre + 110, top + 70);
+      ctx.font = `italic 17px ${fuente}`;
+      ctx.fillText("Juntos por una educación de calidad", nombre + 112, top + 98);
     }
 
-    // Bandera peruana
-    const bandera = 1500 - dist;
-    if (bandera > -80 && bandera < W) {
-      ctx.fillStyle = "#9a9a9a";
-      ctx.fillRect(bandera, GROUND - alto - 90, 6, alto + 90);
-      ctx.fillStyle = "#d92b2b";
-      ctx.fillRect(bandera + 6, GROUND - alto - 88, 54, 30);
-      ctx.fillStyle = "#f4f1e8";
-      ctx.fillRect(bandera + 6 + 18, GROUND - alto - 88, 18, 30);
+    // Franja rojiblanca pintada y lema
+    const franja = 1720 - dist;
+    if (enPantalla(franja, 260)) {
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i === 1 ? "#f4f1e8" : rojo;
+        ctx.fillRect(franja + i * 50, top + 26, 50, 66);
+      }
+      ctx.textAlign = "left";
+      ctx.fillStyle = crema;
+      ctx.font = `bold 20px ${fuente}`;
+      ctx.fillText("¡FIRMES Y FELICES", franja + 164, top + 52);
+      ctx.fillText("POR LA UNIÓN!", franja + 164, top + 78);
     }
 
-    // Amanecer de ventanas iluminadas en el muro
-    ctx.fillStyle = "#f2c75c";
-    const win = 2100 - dist;
-    for (let i = 0; i < 3; i++) {
-      const x = win + i * 140;
-      if (x > -60 && x < W) ctx.fillRect(x, GROUND - alto + 40, 46, 34);
+    // Grafiti de la promo saliente
+    const promo = 2250 - dist;
+    if (enPantalla(promo, 220)) {
+      ctx.save();
+      ctx.translate(promo + 100, top + 72);
+      ctx.rotate(-0.08);
+      ctx.textAlign = "center";
+      ctx.font = `900 italic 36px ${fuente}`;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = zocalo;
+      ctx.strokeText("PROMO 2026", 0, 0);
+      ctx.fillStyle = "#f2c75c";
+      ctx.fillText("PROMO 2026", 0, 0);
+      ctx.font = `bold 15px ${fuente}`;
+      ctx.fillStyle = crema;
+      ctx.fillText("★ los cuyes no se rinden ★", 0, 24);
+      ctx.restore();
     }
+    ctx.textAlign = "left";
+  }
+
+  // Escudo de colegio: blasón partido con un libro y una estrella
+  _escudo(ctx, x, y, crema, rojo, borde) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 56, y);
+    ctx.lineTo(x + 56, y + 40);
+    ctx.quadraticCurveTo(x + 56, y + 66, x + 28, y + 76);
+    ctx.quadraticCurveTo(x, y + 66, x, y + 40);
+    ctx.closePath();
+    ctx.fillStyle = crema;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = borde;
+    ctx.stroke();
+    ctx.fillStyle = rojo;
+    ctx.fillRect(x + 4, y + 4, 48, 22);
+    ctx.fillStyle = crema;
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText("★", x + 28, y + 21);
+    ctx.fillStyle = borde; // libro abierto
+    ctx.fillRect(x + 14, y + 36, 13, 18);
+    ctx.fillRect(x + 29, y + 36, 13, 18);
   }
 
   // Luna con halo que respira, rayos suaves y cráteres
@@ -217,17 +402,169 @@ export class Background {
     }
   }
 
+  _dibujarNubes(ctx, t) {
+    ctx.fillStyle = "rgba(16,12,24,0.82)";
+    for (const n of this.nubes) {
+      const x = ((n.x + t * n.vel) % (W + 300)) - 150;
+      for (let k = 0; k < 4; k++) {
+        ctx.beginPath();
+        ctx.ellipse(x + k * n.w * 0.25, n.y + (k % 2) * 8, n.w * 0.28, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Ventanas casi todas apagadas (algunas parpadean), rejas y pintas en la pared
+  _edificioPeligroso(ctx, e, x, t) {
+    const top = GROUND - e.h;
+    e.ventanas.forEach(([wx, wy], i) => {
+      const l = e.luces[i];
+      let prendida = l < 0.3;
+      if (l >= 0.3 && l < 0.38) prendida = Math.sin(t * 17 + i * 3) * Math.sin(t * 5 + i) > 0.15;
+      ctx.fillStyle = prendida ? this.paleta.ventana : "#17141f";
+      ctx.fillRect(x + wx, top + wy, 12, 16);
+      if (e.rejas) {
+        ctx.fillStyle = "rgba(10,8,16,0.85)";
+        ctx.fillRect(x + wx + 3, top + wy, 2, 16);
+        ctx.fillRect(x + wx + 7, top + wy, 2, 16);
+        ctx.fillRect(x + wx, top + wy + 7, 12, 2);
+      }
+    });
+    if (e.aviso) {
+      // letrero de lata despintado, clavado alto en la fachada y medio en sombra
+      const ax = x + e.w / 2 - 50,
+        ay = top + 18;
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      ctx.translate(ax + 50, ay + 20);
+      ctx.rotate(-0.05);
+      ctx.fillStyle = "#b89a3a";
+      ctx.fillRect(-50, -20, 100, 40);
+      ctx.fillStyle = "rgba(60,30,20,0.35)"; // óxido
+      ctx.fillRect(28, -20, 22, 14);
+      ctx.fillRect(-50, 10, 30, 10);
+      ctx.fillStyle = "#1a1420";
+      ctx.textAlign = "center";
+      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+      ctx.fillText("VECINO ALERTA", 0, -5);
+      ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+      ctx.fillText("ZONA DE ROBOS", 0, 10);
+      ctx.restore();
+    }
+    if (e.pinta) {
+      const pt = e.pinta;
+      ctx.save();
+      ctx.translate(x + pt.x, GROUND - pt.y);
+      ctx.rotate(pt.giro);
+      ctx.font = '900 italic 22px "Trebuchet MS", sans-serif';
+      ctx.textAlign = "left";
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#0e0b14";
+      ctx.strokeText(pt.txt, 0, 0);
+      ctx.fillStyle = pt.color;
+      ctx.fillText(pt.txt, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // Postes con focos de sodio (algunos malogrados), cables enredados, charcos y un letrero
+  _dibujarPostes(ctx, dist, t) {
+    const SEP = 520;
+    const desde = Math.floor((dist - 200) / SEP) * SEP;
+    for (let wx = desde; wx - dist < W + 200; wx += SEP) {
+      const i = Math.round(wx / SEP);
+      const x = wx - dist + 60;
+      const hy = GROUND - 168;
+      const malogrado = i % 3 === 1;
+      const on = malogrado ? Math.sin(t * 23 + i) * Math.sin(t * 7.3 + i * 2) < 0.25 : true;
+      const brillo = on ? 0.9 + Math.sin(t * 40 + i) * 0.05 : 0;
+
+      // cables hacia el siguiente poste
+      ctx.strokeStyle = "rgba(8,6,12,0.9)";
+      ctx.lineWidth = 2;
+      for (const [caida, dy] of [[46, 0], [70, 6], [30, 12]]) {
+        ctx.beginPath();
+        ctx.moveTo(x, hy - 8 + dy);
+        ctx.quadraticCurveTo(x + SEP / 2, hy - 8 + dy + caida, x + SEP, hy - 8 + dy);
+        ctx.stroke();
+      }
+      if (i % 2 === 0) {
+        // nudo de cables colgando
+        ctx.beginPath();
+        ctx.arc(x + 140, hy + 34, 9, 0, Math.PI * 2);
+        ctx.arc(x + 150, hy + 38, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (brillo > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const cono = ctx.createLinearGradient(0, hy, 0, GROUND);
+        if (cono) {
+          cono.addColorStop(0, `rgba(255,180,80,${0.32 * brillo})`);
+          cono.addColorStop(1, `rgba(255,150,60,${0.06 * brillo})`);
+          ctx.fillStyle = cono;
+          ctx.beginPath();
+          ctx.moveTo(x + 22, hy + 4);
+          ctx.lineTo(x + 34, hy + 4);
+          ctx.lineTo(x + 110, GROUND);
+          ctx.lineTo(x - 54, GROUND);
+          ctx.fill();
+        }
+        // charco que refleja la luz
+        ctx.fillStyle = `rgba(255,190,110,${0.18 * brillo})`;
+        ctx.beginPath();
+        ctx.ellipse(x + 28, GROUND + 26, 70, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // poste y foco
+      ctx.fillStyle = "#14111c";
+      ctx.fillRect(x - 3, hy - 10, 6, GROUND - hy + 10);
+      ctx.fillRect(x, hy - 10, 30, 4);
+      ctx.fillStyle = brillo > 0 ? "#ffd27a" : "#3a3446";
+      ctx.fillRect(x + 20, hy - 6, 16, 8);
+    }
+  }
+
+  // Se dibuja encima de todo (antes del HUD): oscuridad en los bordes y,
+  // si el Zorro está cerca (cerca: 0..1), un latido rojo
+  encima(ctx, t, cerca = 0) {
+    if (!this.peligro) return;
+    const vin = ctx.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 620);
+    if (vin) {
+      vin.addColorStop(0, "rgba(5,3,12,0)");
+      vin.addColorStop(1, "rgba(5,3,12,0.75)");
+      ctx.fillStyle = vin;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (cerca > 0.4) {
+      const fuerza = (cerca - 0.4) / 0.6;
+      const rojo = ctx.createRadialGradient(W / 2, H / 2, 240, W / 2, H / 2, 620);
+      if (rojo) {
+        rojo.addColorStop(0, "rgba(200,20,30,0)");
+        rojo.addColorStop(1, `rgba(200,20,30,${fuerza * (0.25 + 0.15 * Math.sin(t * 9))})`);
+        ctx.fillStyle = rojo;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+  }
+
   // t: segundos, solo para animar estrellas y luna
   draw(ctx, dist, t = 0) {
     const p = this.paleta;
     ctx.fillStyle = p.cielo;
     ctx.fillRect(0, 0, W, H);
 
-    for (const [sx, sy, s, fase] of this.estrellas) {
+    this.estrellas.forEach(([sx, sy, s, fase], i) => {
+      if (this.peligro && i % 3) return; // el smog tapa casi todas
       ctx.fillStyle = `rgba(255,250,225,${0.35 + 0.5 * Math.abs(Math.sin(t * 1.3 + fase))})`;
       ctx.fillRect(sx, sy, s, s);
-    }
+    });
     this._dibujarLuna(ctx, t);
+    if (this.peligro) this._dibujarNubes(ctx, t);
 
     this._dibujarCerro(ctx, dist);
 
@@ -241,10 +578,25 @@ export class Background {
           if (x + e.w < finColegio) continue; // detrás del colegio no hay ciudad
           ctx.fillStyle = capa.color;
           ctx.fillRect(x, GROUND - e.h, e.w, e.h);
+          if (this.peligro) {
+            this._edificioPeligroso(ctx, e, x, t);
+            continue;
+          }
           ctx.fillStyle = p.ventana;
           for (const [wx, wy] of e.ventanas)
             ctx.fillRect(x + wx, GROUND - e.h + wy, 12, 16);
         }
+      }
+    }
+
+    if (this.peligro) {
+      // smog rojizo pegado al suelo
+      const smog = ctx.createLinearGradient(0, GROUND - 200, 0, GROUND);
+      if (smog) {
+        smog.addColorStop(0, "rgba(140,30,45,0)");
+        smog.addColorStop(1, "rgba(140,30,45,0.28)");
+        ctx.fillStyle = smog;
+        ctx.fillRect(0, GROUND - 200, W, 200);
       }
     }
 
@@ -255,6 +607,8 @@ export class Background {
     const off2 = -(dist % 180);
     for (let x = off2; x < W; x += 180) ctx.fillRect(x, GROUND + 58, 90, 6);
 
-    if (this.colegioHasta > 0 && finColegio > 0) this._dibujarColegio(ctx, dist);
+    if (this.peligro) this._dibujarPostes(ctx, dist, t);
+
+    if (this.colegioHasta > 0 && finColegio > 0) this._dibujarColegio(ctx, dist, t);
   }
 }
