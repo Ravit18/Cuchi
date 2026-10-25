@@ -95,6 +95,7 @@ export const EVENTOS = {
         if (i === 0 && st.yape >= 5) {
           st.yape -= 5;
           st.ayudoRata = true;
+          game.audio.efecto("yape");
           esc.edad(4); // pararse a sacar el celular cuesta años
           esc.decir([
             {
@@ -120,6 +121,7 @@ export const EVENTOS = {
 
   // NIVELES 2 y 3: el Perro conoce atajos, pero solo ayuda a quien ayudó a la Rata.
   perro(esc, game, e) {
+    game.audio.efecto("ladrido");
     if (game.state.ayudoRata) {
       esc.decir(
         [
@@ -149,6 +151,7 @@ export const EVENTOS = {
   // NIVEL 2: el Gallinazo (policía) quiere coima. Pagar cuesta Yapa y años; esquivarlo es un riesgo.
   gallinazo(esc, game) {
     const st = game.state;
+    game.audio.efecto("silbato");
 
     const esquivar = () => {
       if (Math.random() < 0.5) {
@@ -194,6 +197,7 @@ export const EVENTOS = {
             if (i === 0 && st.yape >= 10) {
               st.yape -= 10;
               st.pagoCoima = true;
+              game.audio.efecto("yape");
               esc.edad(5);
               esc.decir([
                 {

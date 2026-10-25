@@ -20,8 +20,10 @@ export class EndingScene {
     this.t += dt;
     if (this.t < 0.6) return; // evita saltarse el final por un botón apretado
     if (game.input.key("KeyM")) {
+      game.audio.efecto("elegir");
       game.goTo("menu");
     } else if (game.input.ok) {
+      game.audio.efecto("confirmar");
       if (this.final.tipo === "malo") game.reintentar();
       else game.goTo("menu");
     }

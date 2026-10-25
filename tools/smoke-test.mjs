@@ -702,6 +702,36 @@ check(
   delete globalThis.localStorage;
 }
 
+// 14) Sonido: cada efecto que el código pide existe en el catálogo y tiene archivo,
+//     cada música tiene archivo y cada escena (menos el splash) tiene música.
+{
+  const { MUSICA, EFECTOS, musicaDeEscena } = await import("../src/data/sonidos.js");
+  const { readdirSync, statSync } = await import("node:fs");
+  const raiz = new URL("../src/", import.meta.url);
+  const usados = new Set();
+  const recorrer = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const ruta = new URL(f, dir);
+      if (statSync(ruta).isDirectory()) recorrer(new URL(f + "/", dir));
+      else if (f.endsWith(".js"))
+        for (const m of readFileSync(ruta, "utf8").matchAll(/efecto\(\s*(?:[^"()]*\?\s*)?"(\w+)"(?:\s*:\s*"(\w+)")?/g))
+          for (const n of m.slice(1)) if (n) usados.add(n);
+    }
+  };
+  recorrer(raiz);
+  const archivo = (n) =>
+    ["mp3", "ogg", "wav"].some((ext) => existsSync(new URL(`../assets/audio/${n}.${ext}`, import.meta.url)));
+  const sinCatalogo = [...usados].filter((n) => !EFECTOS[n]);
+  const sinArchivo = [...Object.keys(EFECTOS), ...Object.keys(MUSICA)].filter((n) => !archivo(n));
+  const g = nuevoJuego();
+  const sinMusica = Object.keys(g.scenes).filter((id) => id !== "splash" && !musicaDeEscena(id, {}));
+  check(
+    "Sonido: todo efecto usado está en el catálogo, todo tiene archivo y cada escena tiene música",
+    !sinCatalogo.length && !sinArchivo.length && !sinMusica.length,
+    `efectos usados=${usados.size} sin catálogo=[${sinCatalogo}] sin archivo=[${sinArchivo}] escenas sin música=[${sinMusica}]`,
+  );
+}
+
 console.log(
   fallos === 0 ? "\nTODO OK" : `\n${fallos} verificación(es) fallaron`,
 );

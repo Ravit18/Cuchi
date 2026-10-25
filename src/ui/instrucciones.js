@@ -29,9 +29,13 @@ export class InstruccionesScene {
     if (inp.key("ArrowLeft") && this.pagina > 0) {
       this.pagina--;
       this.t = 0.3;
+      game.audio.efecto("pagina");
     } else if (inp.ok) {
-      if (this.pagina + 1 >= PAGINAS) game.nuevaPartida();
-      else {
+      if (this.pagina + 1 >= PAGINAS) {
+        game.audio.efecto("confirmar");
+        game.nuevaPartida();
+      } else {
+        game.audio.efecto("pagina");
         this.pagina++;
         this.t = 0.3;
       }

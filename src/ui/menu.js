@@ -45,9 +45,16 @@ export class MenuScene {
 
   update(dt, game) {
     this.t += dt;
-    if (game.input.ok) game.goTo("historia"); // historia -> cómo jugar -> nivel 1
-    else if (game.input.key("KeyC")) game.goTo("equipo");
-    else if (game.input.key("KeyI")) game.jugarInfinito();
+    if (game.input.ok) {
+      game.audio.efecto("confirmar");
+      game.goTo("historia"); // historia -> cómo jugar -> nivel 1
+    } else if (game.input.key("KeyC")) {
+      game.audio.efecto("elegir");
+      game.goTo("equipo");
+    } else if (game.input.key("KeyI")) {
+      game.audio.efecto("confirmar");
+      game.jugarInfinito();
+    }
 
     const etapa = etapaDe(this.edad());
     if (etapa !== this.etapaAnterior) {

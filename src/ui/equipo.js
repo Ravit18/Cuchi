@@ -15,7 +15,10 @@ export class EquipoScene {
     this.t += dt;
     if (this.t < 0.3) return; // que la tecla del menú no cierre la pantalla
     const inp = game.input;
-    if (inp.ok || inp.key("Escape") || inp.key("KeyC")) game.goTo("menu");
+    if (inp.ok || inp.key("Escape") || inp.key("KeyC")) {
+      game.audio.efecto("elegir");
+      game.goTo("menu");
+    }
   }
 
   draw(ctx, game) {

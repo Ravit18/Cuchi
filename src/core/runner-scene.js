@@ -53,6 +53,8 @@ export class RunnerScene {
     this.dist = 0;
     this.speed = L.velocidad;
     this.velEtapa = VELOCIDAD_ETAPA[etapaDe(game.state.edad)]; // niño rápido, viejo lento
+    this.etapaPrev = etapaDe(game.state.edad); // para sonar al cambiar de etapa
+    this.zorroCerca = false; // para avisar una sola vez cuando el Zorro se acerca
     this.player = new Player();
 
     if (L.infinito) {
@@ -160,7 +162,10 @@ export class RunnerScene {
     this.racha++;
     this.mejorRacha = Math.max(this.mejorRacha, this.racha);
     const mult = Math.min(P.multMax, 1 + Math.floor(this.racha / P.rachaPorNivel));
-    if (mult > this.mult) this.flotante(`¡Racha x${mult}!`, "#f2c75c");
+    if (mult > this.mult) {
+      this.flotante(`¡Racha x${mult}!`, "#f2c75c");
+      this.game.audio.efecto("racha");
+    }
     this.mult = mult;
   }
 
@@ -171,8 +176,11 @@ export class RunnerScene {
       alElegir: (accion) => {
         this.pausa = null;
         game.audio.atenuar(false);
-        if (accion === "reintentar") game.reintentar();
-        else if (accion === "menu") game.goTo("menu");
+        if (accion === "reintentar") {
+          game.audio.efecto("confirmar");
+          game.reintentar();
+        } else if (accion === "menu") game.goTo("menu");
+        else game.audio.efecto("reanudar");
       },
     });
   }
@@ -204,9 +212,10 @@ export class RunnerScene {
     this.modal = new Mash({ ...opts, alTerminar });
   }
 
-  edad(n) {
-    // n positivo envejece, negativo rejuvenece
+  // n positivo envejece, negativo rejuvenece. `callado`: quien llama ya hizo su propio sonido
+  edad(n, callado = false) {
     this.game.state.edad = Math.max(0, this.game.state.edad + n);
+    if (!callado) this.game.audio.efecto(n > 0 ? "envejecer" : "emoliente");
     this.flotante(
       (n > 0 ? "+" : "") + n + " años",
       n > 0 ? "#ff6b6b" : "#8be28b",
@@ -222,6 +231,7 @@ export class RunnerScene {
     this.inv = Math.max(this.inv, 1.0);
     this.game.state.atajos++;
     this.flotante("¡Atajo!", "#8be28b");
+    this.game.audio.efecto("atajo");
   }
 
   acercarZorro(px) {
@@ -258,7 +268,9 @@ export class RunnerScene {
       this.vidaAnciano = VIDA_ANCIANO;
       this.game.audio.efecto("anciano");
     }
+    const antes = Math.ceil(this.vidaAnciano);
     this.vidaAnciano -= dt;
+    if (Math.ceil(this.vidaAnciano) < antes && antes < VIDA_ANCIANO) this.game.audio.efecto("latido");
     if (this.vidaAnciano <= 0) {
       this.fallar(this.level.finales.sinTiempo);
       return true;
@@ -280,13 +292,16 @@ export class RunnerScene {
     const L = this.level;
     e.hit = true;
     const penal = e.penal ?? 4;
-    this.edad(penal);
+    this.edad(penal, true);
     this.stun = 0.45;
     this.inv = 1.1;
     this.shake = 0.25;
     if (L.persecucion) this.gap -= L.persecucion.golpe;
     if (L.puntaje) {
-      if (this.mult > 1) this.flotante("Racha perdida", "#ff9a6b");
+      if (this.mult > 1) {
+        this.flotante("Racha perdida", "#ff9a6b");
+        this.game.audio.efecto("racha_perdida");
+      }
       this.racha = 0;
       this.mult = 1;
     }
@@ -295,7 +310,7 @@ export class RunnerScene {
   recoger(e) {
     e.gone = true;
     if (e.joven) {
-      this.edad(-e.joven);
+      this.edad(-e.joven, true);
       this.game.audio.efecto("emoliente");
       const P = this.level.puntaje;
       if (P) {
@@ -401,7 +416,9 @@ export class RunnerScene {
     // Modo correr: más rápido, gasta aliento y envejece más (la prisa también cobra)
     const quiere =
       game.input.correr && !esAnciano && this.stun <= 0 && this.boost <= 0;
+    const corria = this.corriendo;
     this.corriendo = quiere && !this.agotado && this.aliento > 0;
+    if (this.corriendo && !corria) game.audio.efecto("correr");
     if (this.corriendo) {
       this.aliento = Math.max(0, this.aliento - ALIENTO_GASTO * dt);
       this.esperaAliento = ALIENTO_ESPERA;
@@ -409,14 +426,17 @@ export class RunnerScene {
         this.agotado = true;
         this.esperaAliento = ALIENTO_ESPERA_AGOTADO;
         this.flotante("¡Sin aliento!", "#ff9a6b");
-        this.edad(EDAD_SIN_ALIENTO);
+        this.edad(EDAD_SIN_ALIENTO, true);
         game.audio.efecto("sin_aliento");
       }
     } else if (this.esperaAliento > 0) {
       this.esperaAliento = Math.max(0, this.esperaAliento - dt);
     } else {
       this.aliento = Math.min(1, this.aliento + ALIENTO_RECARGA * dt);
-      if (this.agotado && this.aliento >= ALIENTO_MINIMO) this.agotado = false;
+      if (this.agotado && this.aliento >= ALIENTO_MINIMO) {
+        this.agotado = false;
+        game.audio.efecto("aliento_listo");
+      }
     }
 
     // El reloj de tardanza corre hacia ARRIBA
@@ -427,7 +447,12 @@ export class RunnerScene {
     if (this.contarAnciano(dt)) return;
 
     // La velocidad de la etapa (niño > adulto > anciano) cambia de a pocos, sin tirones
-    const objetivo = VELOCIDAD_ETAPA[etapaDe(st.edad)];
+    const etapa = etapaDe(st.edad);
+    if (etapa !== this.etapaPrev) {
+      if (etapa !== "anciano") game.audio.efecto("etapa"); // el anciano tiene su propia alarma
+      this.etapaPrev = etapa;
+    }
+    const objetivo = VELOCIDAD_ETAPA[etapa];
     this.velEtapa += (objetivo - this.velEtapa) * Math.min(1, dt * 2.5);
 
     this.speed =
@@ -442,8 +467,11 @@ export class RunnerScene {
       if (this.generado < this.dist + W + 600) this.extender();
     }
     const estabaEnSuelo = this.player.enSuelo;
+    const estabaAgachado = this.player.agachado;
     this.player.update(dt, game.input, this.stun > 0);
     if (estabaEnSuelo && !this.player.enSuelo) game.audio.efecto("salto");
+    if (!estabaEnSuelo && this.player.enSuelo) game.audio.efecto("aterrizar");
+    if (!estabaAgachado && this.player.agachado) game.audio.efecto("agachar");
 
     // Persecución del Zorro: él corre más y gana terreno solo
     if (L.persecucion) {
@@ -453,6 +481,11 @@ export class RunnerScene {
       const fuga = this.corriendo ? L.velocidad * (VEL_CORRER - 1) * 0.5 : 0;
       this.gap = Math.min(P.gapMax, this.gap + (neta + fuga) * dt);
       if (this.stun > 0) this.gap -= P.cae * dt;
+      // aviso cuando el Zorro entra a la zona de peligro (y no se repite hasta que te alejes)
+      const frac = this.gap / P.gapMax;
+      if (frac < 0.35 && !this.zorroCerca) game.audio.efecto("zorro");
+      if (frac < 0.35) this.zorroCerca = true;
+      else if (frac > 0.45) this.zorroCerca = false;
       if (this.gap <= 0) {
         this.gap = 0;
         this.fallar(L.finales.atrapado || L.finales.sinTiempo);

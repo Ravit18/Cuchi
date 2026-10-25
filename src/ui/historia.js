@@ -226,12 +226,16 @@ export class HistoriaScene {
       if (this.salida <= 0) {
         this.i++;
         if (this.i >= VINETAS.length) game.goTo("instrucciones");
-        else this.empezarVineta();
+        else {
+          game.audio.efecto("pagina");
+          this.empezarVineta();
+        }
       }
       return;
     }
     const inp = game.input;
     if (inp.key("Escape") || inp.key("KeyS")) {
+      game.audio.efecto("pagina");
       game.goTo("instrucciones");
       return;
     }

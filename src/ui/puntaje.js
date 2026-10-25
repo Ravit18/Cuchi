@@ -34,6 +34,11 @@ export class PuntajeScene {
 
   update(dt, game) {
     this.t += dt;
+    // cuando el número termina de subir: campanita, o fanfarria si es récord
+    if (!this.contado && this.t >= 1.2) {
+      this.contado = true;
+      game.audio.efecto(this.puesto >= 0 ? "record" : "puntos");
+    }
     if (this.t < 0.8) return; // que el último salto no se salte la pantalla
     const inp = game.input;
 
@@ -42,6 +47,7 @@ export class PuntajeScene {
         if (inp.key("Key" + LETRAS[k])) {
           this.letras[this.cursor] = k;
           this.cursor = Math.min(2, this.cursor + 1);
+          game.audio.efecto("elegir");
           return;
         }
       }
@@ -50,6 +56,8 @@ export class PuntajeScene {
         this.letras[this.cursor] = (this.letras[this.cursor] + LETRAS.length - 1) % LETRAS.length;
       if (inp.key("ArrowRight")) this.cursor = Math.min(2, this.cursor + 1);
       if (inp.key("ArrowLeft") || inp.key("Backspace")) this.cursor = Math.max(0, this.cursor - 1);
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Backspace"].some((k) => inp.key(k)))
+        game.audio.efecto("elegir");
       if (inp.ok) {
         const rec = {
           nombre: this.letras.map((k) => LETRAS[k]).join(""),
@@ -61,14 +69,19 @@ export class PuntajeScene {
         this.nuevo = this.records.indexOf(this.records.find((x) => x.fecha === rec.fecha));
         this.escribiendo = false;
         this.tListo = this.t;
-        game.audio.efecto("elegir");
+        game.audio.efecto("record");
       }
       return;
     }
 
     if (this.t - this.tListo < 0.4) return;
-    if (inp.key("KeyM") || inp.key("Escape")) game.goTo("menu");
-    else if (inp.ok) game.jugarInfinito();
+    if (inp.key("KeyM") || inp.key("Escape")) {
+      game.audio.efecto("elegir");
+      game.goTo("menu");
+    } else if (inp.ok) {
+      game.audio.efecto("confirmar");
+      game.jugarInfinito();
+    }
   }
 
   draw(ctx) {

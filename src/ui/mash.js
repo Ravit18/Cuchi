@@ -28,12 +28,13 @@ export class Mash {
       game.audio.efecto("mash");
     }
 
-    if (this.n >= this.meta) return this._terminar(true);
-    if (this.restante <= 0) return this._terminar(false);
+    if (this.n >= this.meta) return this._terminar(true, game);
+    if (this.restante <= 0) return this._terminar(false, game);
   }
 
-  _terminar(exito) {
+  _terminar(exito, game) {
     this.done = true;
+    game.audio.efecto(exito ? "zafar" : "fallo");
     if (this.alTerminar) this.alTerminar(exito);
   }
 
