@@ -671,19 +671,24 @@ export class RunnerScene {
       });
     }
 
-    // Mototaxi bajo Cuchi: el sprite sigue la etapa actual de Cuchi.
-    if (this.boost > 0)
+    // En mototaxi: el sprite ya trae a Cuchi adentro (según su etapa), así que se dibuja
+    // solo el mototaxi, siguiendo los saltos, y no se dibuja a Cuchi encima.
+    const enMototaxi = this.boost > 0;
+    if (enMototaxi) {
+      const mh = 120,
+        mw = mh * 1.5; // PNG 1536x1024
+      const traqueteo = this.player.enSuelo ? Math.abs(Math.sin(this.t * 22)) * 1.5 : 0;
       drawSprite(
         ctx,
         game.assets,
         spriteSegunEstado("mototaxi", game.state),
-        PX - 48,
-        GROUND - 66,
-        96,
-        66,
+        PX - mw * 0.58, // Cuchi va sentado a ~58 % del ancho del dibujo
+        this.player.y - mh * (939 / 1024) - traqueteo, // en el PNG las ruedas tocan el piso en y=939
+        mw,
+        mh,
         this.t,
-        { fit: "alto" },
       );
+    }
 
     // Líneas de velocidad detrás de Cuchi cuando corre
     if (this.corriendo) {
@@ -699,14 +704,15 @@ export class RunnerScene {
       }
     }
 
-    this.player.draw(
-      ctx,
-      game.assets,
-      this.t,
-      this.stun > 0,
-      this.inv,
-      game.state.edad,
-    );
+    if (!enMototaxi)
+      this.player.draw(
+        ctx,
+        game.assets,
+        this.t,
+        this.stun > 0,
+        this.inv,
+        game.state.edad,
+      );
 
     if (game.hitboxes) {
       const pr = this.player.rect;

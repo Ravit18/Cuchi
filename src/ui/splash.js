@@ -7,7 +7,7 @@ import { W, H } from "../core/constants.js";
 import { PANTALLAS } from "../core/assets.js";
 import { FUENTE } from "./text.js";
 
-const ORDEN = ["bienvenida", "yaNoSoporto"]; // claves de PANTALLAS, en orden
+const ORDEN = ["bienvenida"]; // claves de PANTALLAS, en orden
 const DUR = 3.5; // segundos que se ve cada pantalla
 
 export class SplashScene {
