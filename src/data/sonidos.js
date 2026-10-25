@@ -4,7 +4,7 @@
 export const MUSICA = {
   musica_menu: { volumen: 0.3 }, // menú y equipo: chicha
   musica_historia: { volumen: 0.25 }, // historia en viñetas y "Cómo jugar": vals criollo
-  musica_nivel1: { volumen: 0.3 }, // La última clase
+  musica_nivel1: { volumen: 0.6 }, // La última clase: "Super Cuy" del equipo (viene más bajita que las demás)
   musica_nivel2: { volumen: 0.33 }, // El callejón del Zorro (persecución)
   musica_nivel3: { volumen: 0.33 }, // Corre, Cuchi, corre: huayno
   musica_infinito: { volumen: 0.33 }, // modo infinito: tecnocumbia

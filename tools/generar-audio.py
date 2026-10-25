@@ -579,7 +579,7 @@ Eb, Cs = 63, 61
 # ---------------------------------------------------------------- guardar
 
 # Sonidos que hizo el equipo: el generador nunca los pisa (aunque sean .wav)
-PROPIOS = {"atajo", "silbato", "voz_cuchi_1", "voz_cuchi_2", "voz_cuchi_3", "voz_cerdo", "voz_perro", "voz_rata"}
+PROPIOS = {"musica_nivel1", "atajo", "silbato", "voz_cuchi_1", "voz_cuchi_2", "voz_cuchi_3", "voz_cerdo", "voz_perro", "voz_rata"}
 
 
 def guardar(nombre, x, pico=0.8):

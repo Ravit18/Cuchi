@@ -10,7 +10,7 @@ El generador nunca pisa los sonidos que puso el equipo (lista PROPIOS en el scri
 MÚSICA (se repite en bucle)
   musica_menu         menú y pantalla del equipo (chicha)
   musica_historia     historia en viñetas y "Cómo jugar" (vals criollo)
-  musica_nivel1       Nivel 1: La última clase
+  musica_nivel1       Nivel 1: La última clase   (del equipo: "Super Cuy", loop de 29.3 s con cruce suave de 2 compases)
   musica_nivel2       Nivel 2: El callejón del Zorro (persecución)
   musica_nivel3       Nivel 3: Corre, Cuchi, corre (huayno)
   musica_infinito     modo infinito (tecnocumbia)
