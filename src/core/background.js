@@ -69,6 +69,7 @@ export class Background {
     // Modo callejón peligroso: ventanas apagadas o que parpadean, rejas, pintas,
     // nubes que tapan la luna y postes con focos malogrados
     this.peligro = !!opciones.peligro;
+    this.dia = !!opciones.dia; // de día: cielo gris de Lima, sin luna ni estrellas
     if (this.peligro) {
       const r2 = rng(seed + 999); // aparte, para no mover la ciudad de los otros niveles
       const pintas = ["ZRR", "B-13", "LOS ZORROS", "TE VEO", "NO PASES", "Z"];
@@ -558,13 +559,24 @@ export class Background {
     ctx.fillStyle = p.cielo;
     ctx.fillRect(0, 0, W, H);
 
-    this.estrellas.forEach(([sx, sy, s, fase], i) => {
-      if (this.peligro && i % 3) return; // el smog tapa casi todas
-      ctx.fillStyle = `rgba(255,250,225,${0.35 + 0.5 * Math.abs(Math.sin(t * 1.3 + fase))})`;
-      ctx.fillRect(sx, sy, s, s);
-    });
-    this._dibujarLuna(ctx, t);
-    if (this.peligro) this._dibujarNubes(ctx, t);
+    if (this.dia) {
+      // cielo "panza de burro" de Lima: gris parejo, sin sol ni estrellas
+      const gris = ctx.createLinearGradient(0, 0, 0, GROUND);
+      if (gris) {
+        gris.addColorStop(0, "#8f92a0");
+        gris.addColorStop(1, "#c2bfba");
+        ctx.fillStyle = gris;
+        ctx.fillRect(0, 0, W, GROUND);
+      }
+    } else {
+      this.estrellas.forEach(([sx, sy, s, fase], i) => {
+        if (this.peligro && i % 3) return; // el smog tapa casi todas
+        ctx.fillStyle = `rgba(255,250,225,${0.35 + 0.5 * Math.abs(Math.sin(t * 1.3 + fase))})`;
+        ctx.fillRect(sx, sy, s, s);
+      });
+      this._dibujarLuna(ctx, t);
+      if (this.peligro) this._dibujarNubes(ctx, t);
+    }
 
     this._dibujarCerro(ctx, dist);
 

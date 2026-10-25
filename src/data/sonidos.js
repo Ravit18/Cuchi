@@ -27,6 +27,7 @@ export const EFECTOS = {
 export function musicaDeEscena(id, params) {
   switch (id) {
     case "menu":
+    case "historia":
     case "instrucciones":
     case "equipo":
       return "musica_menu";

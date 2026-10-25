@@ -10,6 +10,7 @@ import { RunnerScene } from "../src/core/runner-scene.js";
 import { MenuScene } from "../src/ui/menu.js";
 import { SplashScene } from "../src/ui/splash.js";
 import { InstruccionesScene } from "../src/ui/instrucciones.js";
+import { HistoriaScene, VINETAS } from "../src/ui/historia.js";
 import { EndingScene } from "../src/ui/ending.js";
 import { Dialog } from "../src/ui/dialog.js";
 import { Mash } from "../src/ui/mash.js";
@@ -54,6 +55,7 @@ function nuevoJuego() {
   const g = new Game(canvas);
   g.registrarNiveles(LEVELS);
   g.registrar("menu", new MenuScene());
+  g.registrar("historia", new HistoriaScene());
   g.registrar("instrucciones", new InstruccionesScene());
   for (const n of LEVELS) g.registrar(n.id, new RunnerScene(n));
   g.registrar("ending", new EndingScene());
@@ -94,8 +96,8 @@ function correr(opts = {}) {
 
     if (esc instanceof EndingScene) break;
 
-    // Pantalla "Cómo jugar": pasar las páginas
-    if (esc instanceof InstruccionesScene) {
+    // Historia y pantalla "Cómo jugar": pasar las páginas
+    if (esc instanceof HistoriaScene || esc instanceof InstruccionesScene) {
       if (f % 4 === 0) g.input.press("Enter");
       g.step(dt);
       continue;
@@ -338,11 +340,19 @@ check(
   );
 }
 
-// 8) Menú -> "Cómo jugar" -> nivel 1 (las instrucciones se dibujan sin errores)
+// 8) Menú -> historia (todas las viñetas) -> "Cómo jugar" -> nivel 1 (todo se dibuja sin errores)
 {
   const g = nuevoJuego();
   g.input.press("Enter");
   g.step(1 / 60);
+  const enHistoria = g.sceneId === "historia";
+  const vistas = new Set();
+  for (let f = 0; f < 6000 && g.sceneId === "historia"; f++) {
+    vistas.add(g.scene.i);
+    g.input.release("Enter");
+    if (f % 20 === 0) g.input.press("Enter");
+    g.step(1 / 60);
+  }
   const enInstrucciones = g.sceneId === "instrucciones";
   for (let f = 0; f < 200 && g.sceneId === "instrucciones"; f++) {
     g.input.release("Enter");
@@ -350,10 +360,20 @@ check(
     g.step(1 / 60);
   }
   check(
-    'Del menú pasa por "Cómo jugar" y empieza el nivel 1',
-    enInstrucciones && g.sceneId === "level1",
-    `escena=${g.sceneId}`,
+    'Del menú pasa por la historia, "Cómo jugar" y empieza el nivel 1',
+    enHistoria && vistas.size === VINETAS.length && enInstrucciones && g.sceneId === "level1",
+    `viñetas=${vistas.size}/${VINETAS.length} escena=${g.sceneId}`,
   );
+}
+
+// 8b) La historia se puede saltar con ESC
+{
+  const g = nuevoJuego();
+  g.goTo("historia");
+  g.step(1 / 60);
+  g.input.press("Escape");
+  g.step(1 / 60);
+  check("La historia se salta con ESC", g.sceneId === "instrucciones", `escena=${g.sceneId}`);
 }
 
 // 9) Las metas con imagen propia deben respetar la proporción del PNG (si no, salen deformes)

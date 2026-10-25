@@ -31,7 +31,7 @@ export class MenuScene {
 
   update(dt, game) {
     this.t += dt;
-    if (game.input.ok) game.goTo("instrucciones"); // cómo jugar -> nivel 1
+    if (game.input.ok) game.goTo("historia"); // historia -> cómo jugar -> nivel 1
     else if (game.input.key("KeyC")) game.goTo("equipo");
 
     const etapa = etapaDe(this.edad());

@@ -6,18 +6,19 @@ import { drawSprite } from "./draw.js";
 const FUENTE = '"Trebuchet MS", "Segoe UI", sans-serif';
 
 export function dibujarMeta(ctx, assets, meta, x, y, w, h, t = 0) {
-  if (meta.dibujo === "reja") {
+  const d = DIBUJOS[meta.dibujo];
+  if (d) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(w / RW, h / RH);
-    dibujarReja(ctx, t);
+    ctx.scale(w / d.w, h / d.h); // cada dibujo se diseña a su tamaño y se escala al de la meta
+    d.fn(ctx, t);
     ctx.restore();
   } else {
     drawSprite(ctx, assets, meta.sprite, x, y, w, h, t);
   }
 }
 
-// Medidas de diseño de la reja (se escala al w/h de la meta)
+// Medidas de diseño de la reja
 const RW = 320,
   RH = 230;
 
@@ -190,3 +191,175 @@ function barrotes(ctx, x, y, w, h, hierro, brillo, oro) {
     ctx.fill();
   }
 }
+
+// Medidas de diseño de la casa
+const CW = 260,
+  CH = 240;
+
+// Casa de Cuchi: casita limeña de dos pisos con los fierros esperando el tercero,
+// tanque de agua, ladrillo sin tarrajear, la mamá cuy esperando en la ventana
+// y la puerta abierta con luz.
+function dibujarCasa(ctx, t) {
+  const suelo = CH;
+  const oro = "#f2c75c";
+  const luzVentana = "#ffd27a";
+
+  // Halo cálido de hogar
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const halo = ctx.createRadialGradient(130, suelo - 70, 20, 130, suelo - 70, 200);
+  if (halo) {
+    halo.addColorStop(0, `rgba(255,200,120,${0.3 + Math.sin(t * 1.5) * 0.03})`);
+    halo.addColorStop(1, "rgba(255,180,100,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(-60, -20, CW + 120, CH + 20);
+  }
+  ctx.restore();
+
+  // Fierros del tercer piso que "algún día" se construirá
+  ctx.strokeStyle = "#6a5a5a";
+  ctx.lineWidth = 2;
+  for (const fx of [26, 30, 110, 114, 192, 196]) {
+    ctx.beginPath();
+    ctx.moveTo(fx, 44);
+    ctx.lineTo(fx, 14);
+    if (fx === 30) ctx.lineTo(fx + 8, 8); // uno doblado
+    ctx.stroke();
+  }
+  // Tanque de agua
+  ctx.fillStyle = "#1e1c2a";
+  ctx.fillRect(138, 10, 30, 34);
+  ctx.fillRect(142, 6, 22, 5);
+  ctx.fillStyle = "rgba(255,255,255,0.1)";
+  ctx.fillRect(143, 14, 4, 26);
+
+  // 2do piso (melón) y 1er piso (terracota)
+  ctx.fillStyle = "#d4a070";
+  ctx.fillRect(20, 44, 182, 82);
+  ctx.fillStyle = "#c06a52";
+  ctx.fillRect(14, 126, 232, suelo - 126);
+  ctx.fillStyle = "#8a4a3a";
+  ctx.fillRect(10, 120, 240, 8); // losa
+  ctx.fillRect(16, 40, 190, 6);
+
+  // Ladrillo sin tarrajear al costado del 2do piso
+  ctx.fillStyle = "#9a5a42";
+  ctx.fillRect(202, 64, 44, 56);
+  ctx.fillStyle = "#6e3a2c";
+  for (let fila = 0; fila < 7; fila++) {
+    const y = 64 + fila * 8;
+    ctx.fillRect(202, y, 44, 1.5);
+    for (let bx = 202 + (fila % 2) * 7; bx < 246; bx += 14) ctx.fillRect(bx, y, 1.5, 8);
+  }
+
+  // Ventana del 2do piso con cortinas
+  ctx.fillStyle = luzVentana;
+  ctx.fillRect(56, 62, 56, 40);
+  ctx.fillStyle = "#c94f5a";
+  ctx.fillRect(56, 62, 14, 40);
+  ctx.fillRect(98, 62, 14, 40);
+  ctx.strokeStyle = "#5a3a2a";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(56, 62, 56, 40);
+  // macetita en el alféizar
+  ctx.fillStyle = "#8a4a3a";
+  ctx.fillRect(122, 92, 14, 10);
+  ctx.fillStyle = "#3f7a5a";
+  ctx.beginPath();
+  ctx.arc(129, 88, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ventana del 1er piso con reja y la mamá cuy esperando
+  ctx.fillStyle = luzVentana;
+  ctx.fillRect(30, 150, 62, 46);
+  const asoma = Math.sin(t * 2) * 2;
+  ctx.fillStyle = "#7a4a2a";
+  ctx.beginPath();
+  ctx.ellipse(61, 192 + asoma, 18, 14, 0, Math.PI, 0); // cuerpo
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(61, 172 + asoma, 11, 0, Math.PI * 2); // cabeza
+  ctx.fill();
+  ctx.fillStyle = "#f4f1e8"; // mancha blanca
+  ctx.beginPath();
+  ctx.arc(64, 175 + asoma, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#5a3a2a"; // orejitas
+  ctx.beginPath();
+  ctx.arc(53, 163 + asoma, 4, 0, Math.PI * 2);
+  ctx.arc(69, 163 + asoma, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#14111c";
+  ctx.fillRect(57, 170 + asoma, 2, 2);
+  ctx.fillRect(65, 170 + asoma, 2, 2);
+  ctx.fillStyle = "#2a2e3a";
+  for (let bx = 38; bx < 92; bx += 10) ctx.fillRect(bx, 150, 2, 46);
+  ctx.strokeStyle = "#5a3a2a";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(30, 150, 62, 46);
+
+  // Puerta abierta con luz que sale hacia la vereda
+  ctx.fillStyle = luzVentana;
+  ctx.fillRect(132, 160, 42, suelo - 160);
+  ctx.fillStyle = "#6a3e24"; // hoja abierta
+  ctx.beginPath();
+  ctx.moveTo(132, 160);
+  ctx.lineTo(146, 166);
+  ctx.lineTo(146, suelo - 4);
+  ctx.lineTo(132, suelo);
+  ctx.fill();
+  ctx.strokeStyle = "#5a3a2a";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(132, 160, 42, suelo - 160);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = "rgba(255,200,120,0.25)";
+  ctx.beginPath();
+  ctx.moveTo(132, suelo);
+  ctx.lineTo(174, suelo);
+  ctx.lineTo(196, suelo + 14);
+  ctx.lineTo(110, suelo + 14);
+  ctx.fill();
+  ctx.restore();
+
+  // Letrero de madera sobre la puerta y número
+  ctx.fillStyle = "#7a4a2a";
+  ctx.fillRect(106, 134, 94, 20);
+  ctx.strokeStyle = oro;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(108, 136, 90, 16);
+  ctx.fillStyle = "#f4e6c8";
+  ctx.font = `bold 9px ${FUENTE}`;
+  ctx.textAlign = "center";
+  ctx.fillText("CASA DE CUCHI", 153, 149);
+  ctx.fillStyle = "#2a5a8a";
+  ctx.fillRect(184, 168, 22, 14);
+  ctx.fillStyle = "#f4f1e8";
+  ctx.font = `bold 9px ${FUENTE}`;
+  ctx.fillText("N° 7", 195, 178);
+
+  // Foco de la entrada y macetas
+  ctx.fillStyle = "#ffe2a0";
+  ctx.beginPath();
+  ctx.arc(200, 150, 5, 0, Math.PI * 2);
+  ctx.fill();
+  for (const mx of [104, 216]) {
+    ctx.fillStyle = "#8a4a3a";
+    ctx.fillRect(mx, suelo - 16, 16, 16);
+    ctx.fillStyle = "#4f8a5a";
+    ctx.beginPath();
+    ctx.arc(mx + 8, suelo - 22, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e86a8a"; // geranio
+    ctx.beginPath();
+    ctx.arc(mx + 5, suelo - 26, 3, 0, Math.PI * 2);
+    ctx.arc(mx + 12, suelo - 22, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.textAlign = "left";
+}
+
+const DIBUJOS = {
+  reja: { w: RW, h: RH, fn: dibujarReja },
+  casa: { w: CW, h: CH, fn: dibujarCasa },
+};

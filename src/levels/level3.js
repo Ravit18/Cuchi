@@ -20,7 +20,7 @@ export const level3 = {
     cerro: "#33214a",
     casita: "#5a3f7a",
   },
-  meta: { sprite: "meta_casa", etiqueta: "CASA", w: 200, h: 220 },
+  meta: { sprite: "meta_casa", etiqueta: "CASA", w: 260, h: 240, dibujo: "casa" }, // src/core/meta.js
   persecucion: null,
 
   intro: [
