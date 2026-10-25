@@ -5,6 +5,7 @@ Para reemplazar uno: pongan aquí un .mp3 (u .ogg) con el MISMO nombre y el jueg
 del .wav. Si falta alguno, el juego sigue funcionando sin ese sonido.
 Los volúmenes y qué música suena en cada pantalla se ajustan en src/data/sonidos.js.
 Para volver a generar los de demo:  python tools/generar-audio.py   (o solo algunos: ... salto menu)
+El generador nunca pisa los sonidos que puso el equipo (lista PROPIOS en el script).
 
 MÚSICA (se repite en bucle)
   musica_menu         menú y pantalla del equipo (chicha)
@@ -34,11 +35,16 @@ EFECTOS (cortos, de preferencia menos de 1 segundo)
     latido            cada segundo de vida que le queda de anciano
   Ayudas y personajes
     mototaxi          sube al mototaxi
-    atajo             el Perro te lleva por un atajo
+    atajo             el Perro te lleva por un atajo          (del equipo)
     yape              paga por Yape (a la Rata o la coima)
-    ladrido           aparece el Perro
-    silbato           aparece el Gallinazo
+    silbato           aparece el Gallinazo                    (del equipo, .mp3)
     zorro             el Zorro está por alcanzarte
+  Voces (suenan cuando el personaje empieza a hablar; del equipo)
+    voz_cuchi_1/2/3   habla Cuchi (una al azar, también en la historia)
+    voz_cerdo         habla el Profe
+    voz_perro         habla el Perro
+    voz_rata          habla la Rata
+    Para darle voz a otro personaje: agreguen voz_<nombre> (ej. voz_zorro) aquí y en src/data/sonidos.js.
   Metas y minijuegos
     meta              llega a la meta del nivel
     mash              cada ESPACIO en "¡Zafa de la clase!"

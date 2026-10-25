@@ -11,6 +11,7 @@ import { SPRITES, spriteSegunEstado } from "../data/sprites.js";
 import { drawSprite } from "../core/draw.js";
 import { etapaDe } from "../core/player.js";
 import { envolver, panel, FUENTE } from "./text.js";
+import { vozDe } from "../data/sonidos.js";
 
 const X = 40,
   Y = 96,
@@ -35,6 +36,12 @@ export class Dialog {
   }
 
   update(dt, game) {
+    if (!this.hablo) {
+      // la voz del personaje al aparecer su diálogo
+      this.hablo = true;
+      const voz = vozDe(this.quien);
+      if (voz) game.audio.efecto(voz);
+    }
     this.t += dt;
     this.chars = Math.min(this.texto.length, this.chars + dt * 60);
     const inp = game.input;

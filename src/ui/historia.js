@@ -11,6 +11,7 @@ import { drawSprite } from "../core/draw.js";
 import { dibujarMeta } from "../core/meta.js";
 import { SPRITES } from "../data/sprites.js";
 import { envolver, panel, FUENTE } from "./text.js";
+import { vozDe } from "../data/sonidos.js";
 
 const SUBE = 90; // el escenario se sube para que el cuadro de texto no tape la pista
 const VEL_TEXTO = 55; // letras por segundo
@@ -240,6 +241,14 @@ export class HistoriaScene {
       return;
     }
     const V = VINETAS[this.i];
+    const quien = V.lineas[this.linea].quien;
+    const clave = `${this.i}-${this.linea}`;
+    if (this.hablo !== clave) {
+      // la voz del personaje cuando empieza su línea (el narrador no tiene)
+      this.hablo = clave;
+      const voz = quien !== "narrador" && vozDe(quien);
+      if (voz) game.audio.efecto(voz);
+    }
     const texto = V.lineas[this.linea].texto;
     this.chars = Math.min(texto.length, this.chars + dt * VEL_TEXTO);
     if (this.tv < 0.3 || !inp.ok) return; // que el ESPACIO del menú no se salte nada

@@ -2,15 +2,15 @@
 // Los .wav de demo salen de tools/generar-audio.py; un .mp3 con el mismo nombre los reemplaza.
 
 export const MUSICA = {
-  musica_menu: { volumen: 0.5 }, // menú y equipo: chicha
-  musica_historia: { volumen: 0.5 }, // historia en viñetas y "Cómo jugar": vals criollo
-  musica_nivel1: { volumen: 0.5 }, // La última clase
-  musica_nivel2: { volumen: 0.55 }, // El callejón del Zorro (persecución)
-  musica_nivel3: { volumen: 0.55 }, // Corre, Cuchi, corre: huayno
-  musica_infinito: { volumen: 0.55 }, // modo infinito: tecnocumbia
-  musica_puntaje: { volumen: 0.5 }, // pantalla de puntaje del modo infinito: cumbia lenta
-  musica_victoria: { volumen: 0.6, loop: false },
-  musica_derrota: { volumen: 0.6, loop: false },
+  musica_menu: { volumen: 0.3 }, // menú y equipo: chicha
+  musica_historia: { volumen: 0.25 }, // historia en viñetas y "Cómo jugar": vals criollo
+  musica_nivel1: { volumen: 0.3 }, // La última clase
+  musica_nivel2: { volumen: 0.33 }, // El callejón del Zorro (persecución)
+  musica_nivel3: { volumen: 0.33 }, // Corre, Cuchi, corre: huayno
+  musica_infinito: { volumen: 0.33 }, // modo infinito: tecnocumbia
+  musica_puntaje: { volumen: 0.3 }, // pantalla de puntaje del modo infinito: cumbia lenta
+  musica_victoria: { volumen: 0.4, loop: false },
+  musica_derrota: { volumen: 0.4, loop: false },
 };
 
 export const EFECTOS = {
@@ -32,11 +32,19 @@ export const EFECTOS = {
 
   // Ayudas y personajes
   mototaxi: { volumen: 0.7 },
-  atajo: { volumen: 0.6 }, // el Perro te lleva por un atajo
+  atajo: { volumen: 0.6 }, // el Perro te lleva por un atajo (sonido del equipo)
   yape: { volumen: 0.6 }, // pagar por Yape (a la Rata o la coima)
-  ladrido: { volumen: 0.6 }, // aparece el Perro
-  silbato: { volumen: 0.5 }, // aparece el Gallinazo
+  silbato: { volumen: 0.5 }, // aparece el Gallinazo (sonido del equipo)
   zorro: { volumen: 0.6 }, // el Zorro está por alcanzarte
+
+  // Voces: suenan cuando ese personaje empieza a hablar (sonidos del equipo)
+  // (los archivos están igualados a -20 dB RMS para que todas se escuchen parejo)
+  voz_cuchi_1: { volumen: 1 },
+  voz_cuchi_2: { volumen: 1 },
+  voz_cuchi_3: { volumen: 1 },
+  voz_cerdo: { volumen: 1 }, // el Profe
+  voz_perro: { volumen: 1 },
+  voz_rata: { volumen: 1 },
 
   // Metas y minijuegos
   meta: { volumen: 0.8 }, // llegar a la meta del nivel
@@ -58,6 +66,14 @@ export const EFECTOS = {
   puntos: { volumen: 0.6 }, // termina de contar el puntaje
   record: { volumen: 0.7 }, // nuevo récord / guardar iniciales
 };
+
+// Voz de un personaje al empezar a hablar (null si no tiene). Cuchi tiene 3 y suena una al azar.
+//   quien: "cuchi", "cuchi_escolar", "cerdo", "perro", "rata"...
+export function vozDe(quien) {
+  if (quien.startsWith("cuchi")) return `voz_cuchi_${1 + Math.floor(Math.random() * 3)}`;
+  const nombre = `voz_${quien}`;
+  return EFECTOS[nombre] ? nombre : null;
+}
 
 // Qué música suena en cada escena. null = silencio (el splash).
 export function musicaDeEscena(id, params) {

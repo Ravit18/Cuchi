@@ -121,7 +121,6 @@ export const EVENTOS = {
 
   // NIVELES 2 y 3: el Perro conoce atajos, pero solo ayuda a quien ayudó a la Rata.
   perro(esc, game, e) {
-    game.audio.efecto("ladrido");
     if (game.state.ayudoRata) {
       esc.decir(
         [

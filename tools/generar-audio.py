@@ -535,8 +535,6 @@ def efectos():
     e["mototaxi"] = unir(motor * env(nm, r=0.05), pito(), silencio(0.05), pito())
     e["atajo"] = unir(barrido(0.18, 0.05, 0.5, 1.2), 0.4 * glide(400, 1600, 0.2, "sine") * env(int(0.2 * SR), r=0.05))
     e["yape"] = unir(0.45 * inst("campana", 88, 0.18)[: int(0.12 * SR)], 0.45 * inst("campana", 93, 0.4))
-    guau = lambda: (0.5 * glide(520, 300, 0.12, "tri") + 0.3 * pasa_bajos(ruido(int(0.12 * SR)), 0.3)) * env(int(0.12 * SR), a=0.005, r=0.04)
-    e["ladrido"] = unir(guau(), silencio(0.07), guau())
     xw = t(0.55)
     trino = 2800 + 180 * np.sign(np.sin(2 * np.pi * 28 * xw))
     e["silbato"] = 0.35 * np.sin(2 * np.pi * np.cumsum(trino) / SR) * env(len(xw), a=0.01, r=0.08)
@@ -580,7 +578,14 @@ Eb, Cs = 63, 61
 
 # ---------------------------------------------------------------- guardar
 
+# Sonidos que hizo el equipo: el generador nunca los pisa (aunque sean .wav)
+PROPIOS = {"atajo", "silbato", "voz_cuchi_1", "voz_cuchi_2", "voz_cuchi_3", "voz_cerdo", "voz_perro", "voz_rata"}
+
+
 def guardar(nombre, x, pico=0.8):
+    if nombre in PROPIOS or any(os.path.exists(os.path.join(SALIDA, f"{nombre}.{ext}")) for ext in ("mp3", "ogg")):
+        print(f"  {nombre}: lo puso el equipo, no se toca")
+        return
     x = x / (np.max(np.abs(x)) or 1) * pico
     datos = (x * 32767).astype("<i2").tobytes()
     ruta = os.path.join(SALIDA, f"{nombre}.wav")
