@@ -6,6 +6,18 @@ import { drawSprite } from "../core/draw.js";
 import { FUENTE } from "./text.js";
 import { mejorRecord, miles } from "../core/records.js";
 
+// Paleta del menú: sale del fondo (cielo, edificios, ventanas, luna) y del contorno
+// azul noche de los sprites, para que los carteles parezcan parte de la misma ciudad.
+const P = {
+  contorno: "#14182e", // el mismo trazo oscuro que tienen los personajes
+  noche: "#1b2340", // cielo
+  edificio: "#38426b", // edificios cercanos
+  ventana: "#f2c75c", // luz de las ventanas: el único color de acento
+  ventanaClara: "#ffe08a",
+  luna: "#f4f1e8", // textos
+  apagado: "#9a98a8",
+};
+
 const CICLO = 9; // segundos que tarda Cuchi en pasar de niño a viejo en el menú
 const EDAD_FINAL = EDAD_ANCIANO + 12;
 
@@ -91,7 +103,7 @@ export class MenuScene {
     const frase = "Un cuy, el Centro de Lima de noche... y muy poca juventud para llegar a casa.";
     ctx.fillStyle = "rgba(0,0,0,0.75)";
     ctx.fillText(frase, W / 2 + 2, 240);
-    ctx.fillStyle = "#ece8da";
+    ctx.fillStyle = P.luna;
     ctx.fillText(frase, W / 2, 238);
 
     this.dibujarCuchi(ctx, game);
@@ -101,8 +113,8 @@ export class MenuScene {
     ctx.save();
     ctx.translate(W / 2, 486);
     ctx.scale(late, late);
-    pastilla(ctx, -190, -22, 380, 44, "#f2c75c", "#8a5a1a");
-    ctx.fillStyle = "#2a1a08";
+    pastilla(ctx, -190, -22, 380, 44, P.ventana, P.contorno);
+    ctx.fillStyle = P.contorno;
     ctx.font = `bold 22px ${FUENTE}`;
     ctx.textAlign = "center";
     ctx.fillText("ESPACIO  ¡a correr!", 0, 8);
@@ -125,7 +137,7 @@ export class MenuScene {
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `bold 15px ${FUENTE}`;
     ctx.fillText("Modo infinito ∞", 58, 37);
-    ctx.fillStyle = "#b57bff";
+    ctx.fillStyle = P.ventanaClara;
     ctx.font = `bold 13px ${FUENTE}`;
     ctx.fillText(
       this.record ? `Récord: ${miles(this.record.puntos)} · ${this.record.nombre}` : "Récord: ¡sé el primero!",
@@ -178,21 +190,28 @@ export class MenuScene {
       ctx.fillRect(c.x - 2, c.y - 2, 4, 4);
     }
 
-    // Globito con la edad que sube
-    const color = etapa === "escolar" ? "#8be28b" : etapa === "trabajador" ? "#f2c75c" : "#ff6b6b";
+    // Globito con la edad que sube: globo de cómic con el mismo contorno que los personajes
+    const color = etapa === "escolar" ? "#5fae5f" : etapa === "trabajador" ? "#c8962a" : "#d0484a";
     const bx = cx + 48,
       by = GROUND - 128;
-    pastilla(ctx, bx, by, 112, 34, "rgba(12,14,30,0.9)", color);
     ctx.beginPath();
-    ctx.moveTo(bx + 14, by + 34);
+    ctx.moveTo(bx + 14, by + 30);
     ctx.lineTo(bx + 4, by + 46);
-    ctx.lineTo(bx + 28, by + 34);
-    ctx.fillStyle = color;
+    ctx.lineTo(bx + 30, by + 30);
+    ctx.fillStyle = P.luna;
     ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = P.contorno;
+    ctx.stroke();
+    pastilla(ctx, bx, by, 112, 34, P.luna, P.contorno);
     ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(bx + 18, by + 17, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = P.contorno;
     ctx.font = `bold 17px ${FUENTE}`;
     ctx.textAlign = "center";
-    ctx.fillText(`${edad} años`, bx + 56, by + 23);
+    ctx.fillText(`${edad} años`, bx + 62, by + 23);
   }
 }
 
@@ -216,53 +235,60 @@ function titulo(ctx, t) {
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(giro);
+    // bloque en el tono de los edificios, como si el letrero estuviera pintado en la ciudad
     for (let k = 7; k > 0; k--) {
-      ctx.fillStyle = k > 5 ? "#3a1d0a" : "#8a4a16";
+      ctx.fillStyle = k > 5 ? P.contorno : P.edificio;
       ctx.fillText(l, k * 0.8, k);
     }
-    const oro = ctx.createLinearGradient(0, -80, 0, 0);
-    if (oro) {
-      oro.addColorStop(0, "#fff1b8");
-      oro.addColorStop(0.5, "#f2c75c");
-      oro.addColorStop(1, "#e08a2a");
-      ctx.fillStyle = oro;
-    } else ctx.fillStyle = "#f2c75c";
+    // luz de ventana encendida que brilla un poco, como la luna
+    ctx.shadowColor = "rgba(242,199,92,0.55)";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = P.ventana;
     ctx.fillText(l, 0, 0);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#2a1406";
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = P.ventanaClara; // brillo plano arriba, sin degradado
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-80, -90, 160, 34);
+    ctx.clip();
+    ctx.fillText(l, 0, 0);
+    ctx.restore();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = P.contorno;
     ctx.strokeText(l, 0, 0);
     ctx.restore();
     x += anchos[i];
   });
 }
 
-// Cinta roja ladeada, como sticker de afiche
+// Letrero luminoso de barrio, colgado de dos cables (como los de los postes del juego)
 function cinta(ctx, texto, x, y, t) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(-0.04 + Math.sin(t * 2.2) * 0.012);
+  ctx.rotate(Math.sin(t * 1.6) * 0.015);
   ctx.font = `bold 26px ${FUENTE}`;
-  const w = ctx.measureText(texto).width + 60;
-  ctx.fillStyle = "#7a1414";
+  const w = ctx.measureText(texto).width + 56;
+  ctx.strokeStyle = P.contorno;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-w / 2 - 22, -12);
-  ctx.lineTo(-w / 2, -12);
-  ctx.lineTo(-w / 2, 22);
-  ctx.lineTo(-w / 2 - 22, 22);
-  ctx.lineTo(-w / 2 - 10, 5);
-  ctx.closePath();
-  ctx.moveTo(w / 2 + 22, -12);
-  ctx.lineTo(w / 2, -12);
-  ctx.lineTo(w / 2, 22);
-  ctx.lineTo(w / 2 + 22, 22);
-  ctx.lineTo(w / 2 + 10, 5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#d92b2b";
-  ctx.fillRect(-w / 2, -20, w, 36);
-  ctx.fillStyle = "rgba(255,255,255,0.18)";
-  ctx.fillRect(-w / 2, -20, w, 5);
-  ctx.fillStyle = "#fff6e0";
+  ctx.moveTo(-w / 2 + 24, -22);
+  ctx.lineTo(-w / 2 + 34, -44);
+  ctx.moveTo(w / 2 - 24, -22);
+  ctx.lineTo(w / 2 - 34, -44);
+  ctx.stroke();
+  ctx.fillStyle = P.noche;
+  ctx.fillRect(-w / 2, -22, w, 40);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-w / 2, -22, w, 40);
+  ctx.strokeStyle = "rgba(242,199,92,0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-w / 2 + 5, -17, w - 10, 30);
+  // letras de neón que parpadean apenas, como las ventanas
+  const luz = 0.85 + 0.15 * Math.abs(Math.sin(t * 7)) * (Math.sin(t * 0.9) > 0.92 ? 0 : 1);
+  ctx.shadowColor = "rgba(255,224,138,0.9)";
+  ctx.shadowBlur = 12;
+  ctx.globalAlpha = luz;
+  ctx.fillStyle = P.ventanaClara;
   ctx.textAlign = "center";
   ctx.fillText(texto, 0, 7);
   ctx.restore();
@@ -282,13 +308,16 @@ function pastilla(ctx, x, y, w, h, relleno, borde) {
   ctx.stroke();
 }
 
-// Tecla dibujada como keycap
+// Tecla dibujada como keycap, con la paleta del menú
 function tecla(ctx, letra, x, y) {
-  ctx.fillStyle = "#8a6a2a";
+  ctx.fillStyle = P.edificio;
   ctx.fillRect(x, y + 4, 26, 26);
-  ctx.fillStyle = "#f2c75c";
+  ctx.fillStyle = P.ventana;
   ctx.fillRect(x, y, 26, 26);
-  ctx.fillStyle = "#2a1a08";
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = P.contorno;
+  ctx.strokeRect(x, y, 26, 30);
+  ctx.fillStyle = P.contorno;
   ctx.font = `bold 16px ${FUENTE}`;
   ctx.textAlign = "center";
   ctx.fillText(letra, x + 13, y + 19);

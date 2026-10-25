@@ -67,7 +67,12 @@ export const SPRITES = {
     fps: 6,
     archivos: ["alpaca"],
   },
+
+  //El perro cambia de cara si ayudaste a la rata o no
   perro: { color: "#c9a45c", label: "Perro" },
+  perro_like: { color: "#8bc97a", label: "Perro" },
+  perro_dislike: { color: "#c97a7a", label: "Perro" },
+
   rata: { color: "#8c8c99", label: "Rata" },
   mototaxi: { color: "#e2552f", label: "Mototaxi" },
 
@@ -94,3 +99,11 @@ export const SPRITES = {
   fin_comido: { color: "#7a5a3a", label: "Final: comido" },
   fin_victoria: { color: "#4a8a5a", label: "Final: victoria" },
 };
+
+// Algunos personajes cambian de sprite según lo que hizo el jugador.
+export function spriteSegunEstado(nombre, state) {
+  if (nombre === "perro") {
+    return state && state.ayudoRata ? "perro_like" : "perro_dislike";
+  }
+  return nombre;
+}

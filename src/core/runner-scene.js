@@ -21,6 +21,7 @@ import { Background } from "./background.js";
 import { dibujarMeta } from "./meta.js";
 import { drawSprite } from "./draw.js";
 import { ENTITIES } from "../data/entities.js";
+import { spriteSegunEstado } from "../data/sprites.js";
 import { EVENTOS } from "../data/events.js";
 import { armarSpawns, armarTramo } from "../levels/generar.js";
 import { mejorRecord } from "./records.js";
@@ -544,7 +545,7 @@ export class RunnerScene {
       drawSprite(
         ctx,
         game.assets,
-        e.sprite,
+        spriteSegunEstado(e.sprite, game.state), // -> solo para el perro
         r.x,
         r.y,
         r.w,

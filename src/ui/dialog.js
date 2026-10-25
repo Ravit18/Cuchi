@@ -7,7 +7,7 @@
 // Cuchi usa el retrato de su etapa de vida actual (escolar / trabajador / anciano).
 // Controles: ESPACIO/ENTER avanza, flechas arriba/abajo o 1/2 eligen opción.
 
-import { SPRITES } from "../data/sprites.js";
+import { SPRITES, spriteSegunEstado } from "../data/sprites.js";
 import { drawSprite } from "../core/draw.js";
 import { etapaDe } from "../core/player.js";
 import { envolver, panel, FUENTE } from "./text.js";
@@ -68,8 +68,9 @@ export class Dialog {
   }
 
   draw(ctx, game) {
-    const nombre =
+    const base =
       this.quien === "cuchi" ? `cuchi_${etapaDe(game.state.edad)}` : this.quien;
+    const nombre = spriteSegunEstado(base, game.state); // -> solo para el perro
     const def = SPRITES[nombre] || {};
     const tx = X + 146; // columna de texto
     const anchoTexto = W - 180;

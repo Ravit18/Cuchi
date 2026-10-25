@@ -19,7 +19,7 @@ import { infinito } from "../src/levels/infinito.js";
 import { PuntajeScene } from "../src/ui/puntaje.js";
 import { Player, ANCHO_AGACHADO, ALTO_AGACHADO } from "../src/core/player.js";
 import { PX, EDAD_ANCIANO, EDAD_INICIAL } from "../src/core/constants.js";
-import { SPRITES } from "../src/data/sprites.js";
+import { SPRITES, spriteSegunEstado } from "../src/data/sprites.js";
 import { ENTITIES } from "../src/data/entities.js";
 import { EVENTOS } from "../src/data/events.js";
 import { ENDINGS } from "../src/data/endings.js";
@@ -235,21 +235,27 @@ function check(nombre, cond, detalle = "") {
       const fijos = sp.filter((s) => ENTITIES[s.tipo]?.kind !== "obstaculo");
       for (let i = 1; i < obs.length; i++)
         if (obs[i].x - obs[i - 1].x < SEPARACION_MINIMA)
-          problemas.push(`N${n.num}: obstáculos juntos en x=${obs[i - 1].x} y ${obs[i].x}`);
+          problemas.push(
+            `N${n.num}: obstáculos juntos en x=${obs[i - 1].x} y ${obs[i].x}`,
+          );
       for (const o of obs) {
         const enColegio = o.x < (n.colegioHasta || 0);
         if ((ENTITIES[o.tipo].zona === "colegio") !== enColegio)
           problemas.push(`N${n.num}: "${o.tipo}" fuera de su zona en x=${o.x}`);
-        if (o.x > n.longitud - 400) problemas.push(`N${n.num}: obstáculo pegado a la meta`);
+        if (o.x > n.longitud - 400)
+          problemas.push(`N${n.num}: obstáculo pegado a la meta`);
         for (const f of fijos) {
           const def = ENTITIES[f.tipo];
           const libre = def.kind === "evento" ? 250 : 150;
           const finAtajo = f.tipo === "perro" ? f.x + (f.salto || 700) : f.x;
           if (o.x > f.x - libre && o.x < finAtajo + libre)
-            problemas.push(`N${n.num}: "${o.tipo}" encima de "${f.tipo}" (x=${o.x})`);
+            problemas.push(
+              `N${n.num}: "${o.tipo}" encima de "${f.tipo}" (x=${o.x})`,
+            );
         }
       }
-      if (obs.length < 8) problemas.push(`N${n.num}: muy pocos obstáculos (${obs.length})`);
+      if (obs.length < 8)
+        problemas.push(`N${n.num}: muy pocos obstáculos (${obs.length})`);
     }
     if (problemas.length > 20) problemas.length = 20;
     ok = ok && problemas.length === 0;
@@ -391,7 +397,10 @@ check(
   }
   check(
     'Del menú pasa por la historia, "Cómo jugar" y empieza el nivel 1',
-    enHistoria && vistas.size === VINETAS.length && enInstrucciones && g.sceneId === "level1",
+    enHistoria &&
+      vistas.size === VINETAS.length &&
+      enInstrucciones &&
+      g.sceneId === "level1",
     `viñetas=${vistas.size}/${VINETAS.length} escena=${g.sceneId}`,
   );
 }
@@ -403,7 +412,11 @@ check(
   g.step(1 / 60);
   g.input.press("Escape");
   g.step(1 / 60);
-  check("La historia se salta con ESC", g.sceneId === "instrucciones", `escena=${g.sceneId}`);
+  check(
+    "La historia se salta con ESC",
+    g.sceneId === "instrucciones",
+    `escena=${g.sceneId}`,
+  );
 }
 
 // 9) Las metas con imagen propia deben respetar la proporción del PNG (si no, salen deformes)
@@ -448,31 +461,37 @@ check(
   let ok = true;
   const detalles = [];
   for (const quien of ["cuchi", "cerdo", "gallinazo", "perro", "zorro"]) {
-    const nombre = quien === "cuchi" ? "cuchi_escolar" : quien;
-    const ruta = new URL(`../assets/sprites/${nombre}.png`, import.meta.url);
-    if (!existsSync(ruta)) continue; // sin PNG: placeholder, no hay distorsión posible
-    const buf = readFileSync(ruta);
-    const imgW = buf.readUInt32BE(16);
-    const imgH = buf.readUInt32BE(20);
-    g.assets.img[nombre] = { width: imgW, height: imgH };
+    // El Perro tiene dos caras (ayudaste o no a la Rata): revisamos ambas
+    const variantes = quien === "perro" ? [true, false] : [false];
+    for (const ayudoRata of variantes) {
+      g.state.ayudoRata = ayudoRata;
+      const nombre =
+        quien === "cuchi" ? "cuchi_escolar" : spriteSegunEstado(quien, g.state);
+      const ruta = new URL(`../assets/sprites/${nombre}.png`, import.meta.url);
+      if (!existsSync(ruta)) continue; // sin PNG: placeholder, no hay distorsión posible
+      const buf = readFileSync(ruta);
+      const imgW = buf.readUInt32BE(16);
+      const imgH = buf.readUInt32BE(20);
+      g.assets.img[nombre] = { width: imgW, height: imgH };
 
-    llamadas.length = 0;
-    new Dialog({ quien, texto: "prueba" }).draw(ctx, g);
-    const a = llamadas[0]; // el retrato es el primer drawImage del diálogo
-    if (!a) {
-      ok = false;
-      detalles.push(`${quien}: no dibujó`);
-      continue;
-    }
-    const [, , , sw, sh, , , dw, dh] = a;
-    const real = sw / sh;
-    const puesto = dw / dh;
-    const cabe = dw <= 110.01 && dh <= 110.01;
-    if (Math.abs(puesto - real) / real > 0.01 || !cabe) {
-      ok = false;
-      detalles.push(
-        `${quien}: dibuja ${dw.toFixed(1)}x${dh.toFixed(1)} (${puesto.toFixed(2)}) vs PNG ${imgW}x${imgH} (${real.toFixed(2)})`,
-      );
+      llamadas.length = 0;
+      new Dialog({ quien, texto: "prueba" }).draw(ctx, g);
+      const a = llamadas[0]; // el retrato es el primer drawImage del diálogo
+      if (!a) {
+        ok = false;
+        detalles.push(`${quien}: no dibujó`);
+        continue;
+      }
+      const [, , , sw, sh, , , dw, dh] = a;
+      const real = sw / sh;
+      const puesto = dw / dh;
+      const cabe = dw <= 110.01 && dh <= 110.01;
+      if (Math.abs(puesto - real) / real > 0.01 || !cabe) {
+        ok = false;
+        detalles.push(
+          `${quien}: dibuja ${dw.toFixed(1)}x${dh.toFixed(1)} (${puesto.toFixed(2)}) vs PNG ${imgW}x${imgH} (${real.toFixed(2)})`,
+        );
+      }
     }
   }
   check(
@@ -534,7 +553,10 @@ check(
   });
   check(
     "Agachado: hitbox fijo para todas las edades y pasa bajo los obstáculos colgados",
-    ag.w === ANCHO_AGACHADO && ag.h === ALTO_AGACHADO && pasa && colgados.length > 0,
+    ag.w === ANCHO_AGACHADO &&
+      ag.h === ALTO_AGACHADO &&
+      pasa &&
+      colgados.length > 0,
     `agachado=${ag.w}x${ag.h}`,
   );
 }
