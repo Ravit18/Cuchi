@@ -36,7 +36,10 @@ export function musicaDeEscena(id, params) {
     case "level2":
       return "musica_nivel2";
     case "level3":
+    case "infinito":
       return "musica_nivel3";
+    case "puntaje":
+      return "musica_derrota";
     case "ending":
       return params && params.id === "victoria" ? "musica_victoria" : "musica_derrota";
     default:

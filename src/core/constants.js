@@ -10,7 +10,9 @@ export const EDAD_INICIAL = 10; // años: empieza escolar
 export const EDAD_ANCIANO = 65; // años: a partir de aquí es anciano
 export const ETAPA_ESCOLAR = 18; // edad < 18 -> escolar
 export const VIDA_ANCIANO = 10; // segundos de gracia que le quedan al hacerse anciano
-export const VELOCIDAD_ANCIANO = 0.55; // corre más lento (y ya no puede correr)
+// Velocidad según la etapa de vida (multiplica la del nivel): de niño vuela, de viejo va lento
+// (y ya no puede correr). El cambio entre etapas es gradual (ver RunnerScene).
+export const VELOCIDAD_ETAPA = { escolar: 1.25, trabajador: 1, anciano: 0.62 };
 
 // Modo correr (Shift / flecha derecha): más rápido, pero gasta aliento y la prisa también envejece.
 export const VEL_CORRER = 1.4; // multiplica la velocidad

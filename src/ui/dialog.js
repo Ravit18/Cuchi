@@ -68,7 +68,8 @@ export class Dialog {
   }
 
   draw(ctx, game) {
-    const nombre = this.quien === "cuchi" ? `cuchi_${etapaDe(game.state.edad)}` : this.quien;
+    const nombre =
+      this.quien === "cuchi" ? `cuchi_${etapaDe(game.state.edad)}` : this.quien;
     const def = SPRITES[nombre] || {};
     const tx = X + 146; // columna de texto
     const anchoTexto = W - 180;
@@ -83,8 +84,18 @@ export class Dialog {
 
     panel(ctx, X, Y, W, alto);
 
-    // Retrato, centrado en vertical
-    drawSprite(ctx, game.assets, nombre, X + 16, Y + (alto - 110) / 2, 110, 110, this.t);
+    // .fit conserva la imagen proporcional
+    drawSprite(
+      ctx,
+      game.assets,
+      nombre,
+      X + 16,
+      Y + (alto - 110) / 2,
+      110,
+      110,
+      this.t,
+      { fit: true },
+    );
 
     // Todo el bloque (nombre + texto + opciones) centrado dentro del panel
     const y0 = Y + (alto - altoBloque) / 2;
@@ -116,7 +127,11 @@ export class Dialog {
         ctx.fillText(`${activa ? ">" : " "} ${i + 1}. ${op}`, tx, oy);
         oy += ALTO_LINEA;
       });
-    } else if (!this.opciones && this.completo && Math.floor(this.t * 2) % 2 === 0) {
+    } else if (
+      !this.opciones &&
+      this.completo &&
+      Math.floor(this.t * 2) % 2 === 0
+    ) {
       ctx.fillStyle = "#c9c6bb";
       ctx.font = `13px ${FUENTE}`;
       ctx.textAlign = "right";

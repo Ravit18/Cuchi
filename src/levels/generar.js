@@ -63,3 +63,53 @@ export function armarSpawns(nivel, azar = Math.random) {
 
   return [...nivel.spawns, ...obstaculos].sort((a, b) => a.x - b.x);
 }
+
+// Modo infinito: arma el siguiente tramo del camino, hasta `hasta` (px del mundo).
+// `prox` guarda entre tramos dónde cae lo siguiente de cada cosa:
+//   { obstaculo, emoliente, oso, mototaxi, ultimo, previos }
+export function armarTramo(nivel, prox, hasta, azar = Math.random) {
+  const cfg = nivel.infinito;
+  const dif = (x) => Math.min(1, x / cfg.dificilEn); // 0 al empezar, 1 en la dificultad máxima
+  const mezcla = (a, b, k) => a + (b - a) * k;
+  const entre = ({ inicio, final }, x) => {
+    const k = dif(x);
+    const min = mezcla(inicio[0], final[0], k);
+    const max = mezcla(inicio[1], final[1], k);
+    return min + azar() * (max - min);
+  };
+
+  // Ayudas y personajes (un poco más allá del tramo, para que ningún obstáculo
+  // del borde quede pegado a una ayuda del tramo siguiente)
+  const fijos = [];
+  for (const tipo of ["emoliente", "oso", "mototaxi"]) {
+    while (prox[tipo] < hasta + LIBRE_EVENTO) {
+      const s = { x: Math.round(prox[tipo]), tipo };
+      if (tipo === "emoliente" && azar() < 0.35) s.elev = 80; // a veces hay que saltar por él
+      fijos.push(s);
+      prox[tipo] += entre(cfg[tipo], prox[tipo]);
+    }
+  }
+
+  // Obstáculos, sin pisar las ayudas de este tramo ni las del final del anterior
+  const libres = zonasLibres({ spawns: [...prox.previos, ...fijos] });
+  const ocupado = (x) => libres.some(([a, b]) => x >= a && x <= b);
+  const obstaculos = [];
+  while (prox.obstaculo < hasta) {
+    const x = prox.obstaculo;
+    if (ocupado(x)) {
+      prox.obstaculo += 40;
+      continue;
+    }
+    const k = dif(x);
+    let opciones = tiposDe("calle", azar() < mezcla(cfg.aire.inicio, cfg.aire.final, k));
+    if (!opciones.length) opciones = tiposDe("calle", false);
+    if (opciones.length > 1) opciones = opciones.filter((t) => t !== prox.ultimo);
+    const tipo = opciones[Math.floor(azar() * opciones.length)];
+    obstaculos.push({ x: Math.round(x), tipo });
+    prox.ultimo = tipo;
+    prox.obstaculo += Math.max(SEPARACION_MINIMA, entre(cfg.separacion, x));
+  }
+
+  prox.previos = fijos;
+  return [...fijos, ...obstaculos].sort((a, b) => a.x - b.x);
+}

@@ -6,7 +6,7 @@ import {
   PX,
   EDAD_ANCIANO,
   VIDA_ANCIANO,
-  VELOCIDAD_ANCIANO,
+  VELOCIDAD_ETAPA,
   VEL_CORRER,
   VEJEZ_CORRER,
   ALIENTO_GASTO,
@@ -22,7 +22,8 @@ import { dibujarMeta } from "./meta.js";
 import { drawSprite } from "./draw.js";
 import { ENTITIES } from "../data/entities.js";
 import { EVENTOS } from "../data/events.js";
-import { armarSpawns } from "../levels/generar.js";
+import { armarSpawns, armarTramo } from "../levels/generar.js";
+import { mejorRecord } from "./records.js";
 import { Dialog } from "../ui/dialog.js";
 import { Mash } from "../ui/mash.js";
 import { Pausa } from "../ui/pausa.js";
@@ -38,7 +39,7 @@ function solapa(a, b) {
 export class RunnerScene {
   constructor(level) {
     this.level = level;
-    this.bg = new Background(level.paleta, level.num * 11 + 5, {
+    this.bg = new Background(level.paleta, level.semilla ?? level.num * 11 + 5, {
       colegioHasta: level.colegioHasta || 0,
       peligro: level.peligro || false,
     });
@@ -50,18 +51,36 @@ export class RunnerScene {
     this.t = 0;
     this.dist = 0;
     this.speed = L.velocidad;
+    this.velEtapa = VELOCIDAD_ETAPA[etapaDe(game.state.edad)]; // niño rápido, viejo lento
     this.player = new Player();
 
-    this.entities = armarSpawns(L)
-      .map((s) => {
-        const def = ENTITIES[s.tipo];
-        if (!def)
-          throw new Error(
-            `Nivel ${L.num}: tipo desconocido "${s.tipo}" (ver src/data/entities.js)`,
-          );
-        return { ...def, ...s, hit: false, gone: false, done: false };
-      })
-      .sort((a, b) => a.x - b.x);
+    if (L.infinito) {
+      // el camino se arma por tramos a medida que Cuchi avanza (ver extender())
+      const I = L.infinito;
+      this.prox = {
+        obstaculo: I.desde,
+        emoliente: I.emoliente.primero,
+        oso: I.oso.primero,
+        mototaxi: I.mototaxi.primero,
+        ultimo: null,
+        previos: [],
+      };
+      this.generado = 0;
+      this.entities = [];
+      this.extender();
+    } else {
+      this.entities = armarSpawns(L)
+        .map((s) => this.crearEntidad(s))
+        .sort((a, b) => a.x - b.x);
+    }
+
+    // Puntaje (solo modo infinito): metros x multiplicador de racha
+    this.puntos = 0;
+    this.racha = 0; // obstáculos esquivados seguidos sin chocar
+    this.mejorRacha = 0;
+    this.mult = 1;
+    this.emolientes = 0;
+    this.record = L.infinito ? mejorRecord() : null;
 
     this.stun = 0;
     this.inv = 0;
@@ -86,6 +105,62 @@ export class RunnerScene {
   exit() {
     this.modal = null;
     this.pausa = null;
+  }
+
+  crearEntidad(s) {
+    const def = ENTITIES[s.tipo];
+    if (!def)
+      throw new Error(
+        `Nivel ${this.level.num}: tipo desconocido "${s.tipo}" (ver src/data/entities.js)`,
+      );
+    return { ...def, ...s, hit: false, gone: false, done: false };
+  }
+
+  // Modo infinito: genera tramos por delante y suelta lo que ya quedó atrás
+  extender() {
+    const L = this.level;
+    while (this.generado < this.dist + W + L.infinito.tramo) {
+      const hasta = this.generado + L.infinito.tramo;
+      for (const s of armarTramo(L, this.prox, hasta)) this.entities.push(this.crearEntidad(s));
+      this.generado = hasta;
+    }
+    this.entities = this.entities
+      .filter((e) => e.x > this.dist - 600)
+      .sort((a, b) => a.x - b.x);
+  }
+
+  // 0 al empezar, 1 en la dificultad máxima (solo modo infinito)
+  dificultad() {
+    const I = this.level.infinito;
+    return I ? Math.min(1, this.dist / I.dificilEn) : 0;
+  }
+
+  velocidadBase() {
+    const L = this.level;
+    if (!L.infinito) return L.velocidad;
+    return L.velocidad + (L.velocidadMax - L.velocidad) * this.dificultad();
+  }
+
+  envejecimiento() {
+    const L = this.level;
+    if (!L.infinito) return L.envejecimiento || 0.4;
+    // pasada la dificultad máxima sigue subiendo sin tope: nadie corre para siempre
+    const extra = Math.max(0, this.dist / L.infinito.dificilEn - 1) * L.envejecimientoExtra;
+    return L.envejecimiento + (L.envejecimientoMax - L.envejecimiento) * this.dificultad() + extra;
+  }
+
+  get metros() {
+    return this.level.puntaje ? this.dist / this.level.puntaje.pxPorMetro : 0;
+  }
+
+  // Un obstáculo quedó atrás sin chocar: sube la racha y, cada tanto, el multiplicador
+  esquivo() {
+    const P = this.level.puntaje;
+    this.racha++;
+    this.mejorRacha = Math.max(this.mejorRacha, this.racha);
+    const mult = Math.min(P.multMax, 1 + Math.floor(this.racha / P.rachaPorNivel));
+    if (mult > this.mult) this.flotante(`¡Racha x${mult}!`, "#f2c75c");
+    this.mult = mult;
   }
 
   pausar(game) {
@@ -161,6 +236,16 @@ export class RunnerScene {
   fallar(id) {
     if (this.over) return;
     this.over = true;
+    if (this.level.infinito) {
+      this.game.goTo("puntaje", {
+        puntos: Math.floor(this.puntos),
+        metros: Math.floor(this.metros),
+        racha: this.mejorRacha,
+        emolientes: this.emolientes,
+        tiempo: this.game.state.tiempo,
+      });
+      return;
+    }
     this.game.endGame({ id });
   }
 
@@ -199,6 +284,11 @@ export class RunnerScene {
     this.inv = 1.1;
     this.shake = 0.25;
     if (L.persecucion) this.gap -= L.persecucion.golpe;
+    if (L.puntaje) {
+      if (this.mult > 1) this.flotante("Racha perdida", "#ff9a6b");
+      this.racha = 0;
+      this.mult = 1;
+    }
   }
 
   recoger(e) {
@@ -206,6 +296,12 @@ export class RunnerScene {
     if (e.joven) {
       this.edad(-e.joven);
       this.game.audio.efecto("emoliente");
+      const P = this.level.puntaje;
+      if (P) {
+        this.emolientes++;
+        this.puntos += P.bonusEmoliente * this.mult;
+        this.floaters.push({ texto: `+${P.bonusEmoliente * this.mult}`, color: "#f2c75c", t: 0, x: PX + 30, y: GROUND - 160 });
+      }
     }
     if (e.boost && etapaDe(this.game.state.edad) !== "anciano") {
       this.boost = e.boost;
@@ -250,7 +346,7 @@ export class RunnerScene {
     if (inp.key("KeyT")) game.state.edad += 20;
     if (inp.key("KeyK")) game.state.edad = EDAD_ANCIANO - 0.05;
     if (inp.key("KeyB")) game.hitboxes = !game.hitboxes;
-    if (inp.key("KeyN") && !this.completado) {
+    if (inp.key("KeyN") && !this.completado && !this.level.infinito) {
       this.completado = true;
       this.modal = null;
       game.nivelCompletado();
@@ -298,7 +394,7 @@ export class RunnerScene {
       return;
     }
 
-    // Se hizo anciano: pierde el aliento, corre más lento y ya no puede correr (sin mototaxi)
+    // Se hizo anciano: pierde el aliento y ya no puede correr (sin mototaxi); va más lento por su etapa
     const esAnciano = st.edad >= EDAD_ANCIANO;
 
     // Modo correr: más rápido, gasta aliento y envejece más (la prisa también cobra)
@@ -325,18 +421,25 @@ export class RunnerScene {
     // El reloj de tardanza corre hacia ARRIBA
     st.tiempo += dt;
     // Y Cuchi envejece a razón del nivel
-    st.edad +=
-      (L.envejecimiento || 0.4) * (this.corriendo ? VEJEZ_CORRER : 1) * dt;
+    st.edad += this.envejecimiento() * (this.corriendo ? VEJEZ_CORRER : 1) * dt;
 
     if (this.contarAnciano(dt)) return;
 
+    // La velocidad de la etapa (niño > adulto > anciano) cambia de a pocos, sin tirones
+    const objetivo = VELOCIDAD_ETAPA[etapaDe(st.edad)];
+    this.velEtapa += (objetivo - this.velEtapa) * Math.min(1, dt * 2.5);
+
     this.speed =
-      L.velocidad *
+      this.velocidadBase() *
       (this.boost > 0 ? 1.6 : 1) *
       (this.stun > 0 ? 0.4 : 1) *
       (this.corriendo ? VEL_CORRER : 1) *
-      (esAnciano ? VELOCIDAD_ANCIANO : 1);
+      this.velEtapa;
     this.dist += this.speed * dt;
+    if (L.infinito) {
+      this.puntos += ((this.speed * dt) / L.puntaje.pxPorMetro) * this.mult;
+      if (this.generado < this.dist + W + 600) this.extender();
+    }
     const estabaEnSuelo = this.player.enSuelo;
     this.player.update(dt, game.input, this.stun > 0);
     if (estabaEnSuelo && !this.player.enSuelo) game.audio.efecto("salto");
@@ -377,6 +480,11 @@ export class RunnerScene {
         continue;
       }
       if (e.hit) continue;
+      if (L.puntaje && e.kind === "obstaculo" && !e.contado && r.x + r.w < pr.x) {
+        e.contado = true;
+        this.esquivo();
+        continue;
+      }
       if (solapa(pr, r)) {
         if (e.kind === "pickup") this.recoger(e);
         else if (this.inv <= 0) this.golpe(e);
@@ -401,13 +509,26 @@ export class RunnerScene {
     // Meta
     const mx = L.longitud - this.dist + PX;
     if (mx < W + 300) {
-      dibujarMeta(ctx, game.assets, L.meta, mx, GROUND - L.meta.h, L.meta.w, L.meta.h, this.t);
+      dibujarMeta(
+        ctx,
+        game.assets,
+        L.meta,
+        mx,
+        GROUND - L.meta.h,
+        L.meta.w,
+        L.meta.h,
+        this.t,
+      );
       if (!L.meta.dibujo) {
         // las metas dibujadas ya traen su propio letrero
         ctx.fillStyle = "#f2c75c";
         ctx.font = `bold 20px ${FUENTE}`;
         ctx.textAlign = "center";
-        ctx.fillText(L.meta.etiqueta, mx + L.meta.w / 2, GROUND - L.meta.h - 10);
+        ctx.fillText(
+          L.meta.etiqueta,
+          mx + L.meta.w / 2,
+          GROUND - L.meta.h - 10,
+        );
         ctx.textAlign = "left";
       }
     }
@@ -419,7 +540,18 @@ export class RunnerScene {
       if (r.x > W + 50) break;
       if (r.x + r.w < -50) continue;
       ctx.globalAlpha = e.hit ? 0.35 : 1;
-      drawSprite(ctx, game.assets, e.sprite, r.x, r.y, r.w, r.h, this.t);
+
+      drawSprite(
+        ctx,
+        game.assets,
+        e.sprite,
+        r.x,
+        r.y,
+        r.w,
+        r.h,
+        this.t,
+        e.kind === "evento" ? { fit: "alto" } : undefined,
+      );
       ctx.globalAlpha = 1;
       if (game.hitboxes) {
         ctx.strokeStyle = "#00ff88";
@@ -432,7 +564,9 @@ export class RunnerScene {
     if (L.persecucion) {
       const frac = Math.max(0, Math.min(1, this.gap / L.persecucion.gapMax));
       const zx = PX - 18 - 90 - frac * 110;
-      drawSprite(ctx, game.assets, "zorro", zx, GROUND - 62, 90, 62, this.t);
+      drawSprite(ctx, game.assets, "zorro", zx, GROUND - 62, 90, 62, this.t, {
+        fit: "alto", // si no, sale aplastado: el PNG del zorro no mide 90x62
+      });
     }
 
     // Mototaxi bajo Cuchi
@@ -446,6 +580,7 @@ export class RunnerScene {
         96,
         66,
         this.t,
+        { fit: "alto" },
       );
 
     // Líneas de velocidad detrás de Cuchi cuando corre

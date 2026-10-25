@@ -36,7 +36,10 @@ export class EndingScene {
     ctx.fillStyle = malo ? "#ff6b6b" : "#8be28b";
     let tamTitulo = 40; // se achica si el título no cabe en el ancho
     ctx.font = `bold ${tamTitulo}px ${FUENTE}`;
-    while (tamTitulo > 24 && ctx.measureText(this.final.titulo).width > W - 60) {
+    while (
+      tamTitulo > 24 &&
+      ctx.measureText(this.final.titulo).width > W - 60
+    ) {
       tamTitulo -= 2;
       ctx.font = `bold ${tamTitulo}px ${FUENTE}`;
     }
@@ -51,6 +54,7 @@ export class EndingScene {
       260,
       200,
       this.t,
+      { fit: true }, // -> entra en su marco sin deformarse
     );
 
     // Si el texto pasa de 4 líneas, se achica la letra

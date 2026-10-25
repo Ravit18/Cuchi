@@ -1,6 +1,13 @@
 // Pantalla "Cómo jugar": menú -> instrucciones -> nivel 1.
 
-import { W, H, EDAD_INICIAL, ETAPA_ESCOLAR, EDAD_ANCIANO, VIDA_ANCIANO } from "../core/constants.js";
+import {
+  W,
+  H,
+  EDAD_INICIAL,
+  ETAPA_ESCOLAR,
+  EDAD_ANCIANO,
+  VIDA_ANCIANO,
+} from "../core/constants.js";
 import { drawSprite } from "../core/draw.js";
 import { dibujarMeta } from "../core/meta.js";
 import { ENTITIES } from "../data/entities.js";
@@ -52,7 +59,11 @@ export class InstruccionesScene {
       ctx.fillStyle = "#ffffff";
       ctx.font = `bold 18px ${FUENTE}`;
       const ultima = this.pagina + 1 >= PAGINAS;
-      ctx.fillText(ultima ? "ESPACIO: ¡a jugar!" : "ESPACIO: siguiente", W / 2, 512);
+      ctx.fillText(
+        ultima ? "ESPACIO: ¡a jugar!" : "ESPACIO: siguiente",
+        W / 2,
+        512,
+      );
     }
     if (this.pagina > 0) {
       ctx.fillStyle = "#9a98a8";
@@ -70,7 +81,12 @@ export class InstruccionesScene {
     titulo(ctx, "CONTROLES", 48, 92);
     const filas = [
       ["caminar", "Caminar", "Cuchi avanza solo.", "Tú solo esquiva."],
-      ["correr", "Correr: SHIFT / →", "Más rápido, gasta ALIENTO.", "Si se acaba: +4 años."],
+      [
+        "correr",
+        "Correr: SHIFT / →",
+        "Más rápido, gasta ALIENTO.",
+        "Si se acaba: +4 años.",
+      ],
       ["saltar", "Saltar: ESPACIO / ↑", "Para lo que está en el suelo."],
       ["agachar", "Agacharse: ↓", "Para lo que cuelga del aire."],
     ];
@@ -93,15 +109,37 @@ export class InstruccionesScene {
     panel(ctx, 490, 66, 440, 418, "rgba(255,255,255,0.03)", "#3a4270");
     titulo(ctx, "TU VIDA ES EL RECURSO", 508, 92);
     const etapas = [
-      ["escolar", "NIÑO", `${EDAD_INICIAL} a ${ETAPA_ESCOLAR - 1} años`, "#8be28b"],
-      ["trabajador", "ADULTO", `${ETAPA_ESCOLAR} a ${EDAD_ANCIANO - 1} años`, "#f2c75c"],
+      [
+        "escolar",
+        "NIÑO",
+        `${EDAD_INICIAL} a ${ETAPA_ESCOLAR - 1} años`,
+        "#8be28b",
+      ],
+      [
+        "trabajador",
+        "ADULTO",
+        `${ETAPA_ESCOLAR} a ${EDAD_ANCIANO - 1} años`,
+        "#f2c75c",
+      ],
       ["anciano", "VIEJO", `${EDAD_ANCIANO}+ años`, "#ff6b6b"],
     ];
     etapas.forEach(([etapa, nombre, rango, color], i) => {
       const cx = 508 + i * 140;
       panel(ctx, cx, 106, 126, 150, "rgba(0,0,0,0.25)", color);
       const bob = Math.abs(Math.sin(t * (etapa === "anciano" ? 4 : 9))) * 4;
-      drawSprite(ctx, game.assets, `cuchi_${etapa}_run`, cx + 38, 128 - bob, 50, 60, t);
+      drawSprite(
+        ctx,
+        game.assets,
+        `cuchi_${etapa}_run`,
+        cx + 38,
+        128 - bob,
+        50,
+        60,
+        t,
+        {
+          fit: "alto",
+        },
+      );
       ctx.textAlign = "center";
       ctx.fillStyle = color;
       ctx.font = `bold 16px ${FUENTE}`;
@@ -109,6 +147,18 @@ export class InstruccionesScene {
       ctx.fillStyle = "#c9c6bb";
       ctx.font = `13px ${FUENTE}`;
       ctx.fillText(rango, cx + 63, 240);
+      // flechitas de velocidad: niño 3, adulto 2, viejo 1
+      const flechas = { escolar: 3, trabajador: 2, anciano: 1 }[etapa];
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      for (let k = 0; k < flechas; k++) {
+        const fx = cx + 104 - k * 9;
+        ctx.beginPath();
+        ctx.moveTo(fx, 116);
+        ctx.lineTo(fx + 6, 122);
+        ctx.lineTo(fx, 128);
+        ctx.stroke();
+      }
     });
     ctx.textAlign = "left";
     ctx.fillStyle = "#f4f1e8";
@@ -117,7 +167,7 @@ export class InstruccionesScene {
       "• Mientras más te demoras, más envejece Cuchi.",
       "• Chocar, quedarte en clase o pagar coimas te quita años.",
       "• El emoliente y el descanso te rejuvenecen.",
-      `• De viejo corres lento y te quedan ${VIDA_ANCIANO} s de vida.`,
+      `• Niño: corres más rápido. Viejo: lento y con ${VIDA_ANCIANO} s de vida.`,
     ].forEach((l, i) => ctx.fillText(l, 508, 292 + i * 26));
     ctx.fillStyle = "#f2c75c";
     ctx.font = `bold 16px ${FUENTE}`;
@@ -141,7 +191,16 @@ export class InstruccionesScene {
       const k = Math.min(CAJA_W / L.meta.w, CAJA_H / L.meta.h);
       const w = L.meta.w * k,
         h = L.meta.h * k;
-      dibujarMeta(ctx, game.assets, L.meta, x + (CAJA_W - w) / 2, 106 + (CAJA_H - h) / 2, w, h, t);
+      dibujarMeta(
+        ctx,
+        game.assets,
+        L.meta,
+        x + (CAJA_W - w) / 2,
+        106 + (CAJA_H - h) / 2,
+        w,
+        h,
+        t,
+      );
       const tx = x + CAJA_W + 12;
       ctx.textAlign = "left";
       ctx.fillStyle = "#f2c75c";
@@ -159,8 +218,16 @@ export class InstruccionesScene {
     titulo(ctx, "AYUDAS", 48, 240);
     const E = ENTITIES;
     const ayudas = [
-      ["emoliente", "Emoliente", `Recógelo: rejuveneces ${E.emoliente.joven} años.`],
-      ["mototaxi", "Mototaxi", `${E.mototaxi.boost} s más rápido y sin choques.`],
+      [
+        "emoliente",
+        "Emoliente",
+        `Recógelo: rejuveneces ${E.emoliente.joven} años.`,
+      ],
+      [
+        "mototaxi",
+        "Mototaxi",
+        `${E.mototaxi.boost} s más rápido y sin choques.`,
+      ],
       ["oso", "Oso", "Te fía un emoliente: rejuveneces."],
       ["perro", "Perro", "Atajos... si ayudaste a la Rata."],
     ];
@@ -185,11 +252,29 @@ export class InstruccionesScene {
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `bold 15px ${FUENTE}`;
     ctx.fillText("Del suelo: ¡SALTA!", 508, 266);
-    fila(ctx, game, obs.filter((e) => !e.aire).map((e) => e.sprite), 508, 278, 404, 50, t);
+    fila(
+      ctx,
+      game,
+      obs.filter((e) => !e.aire).map((e) => e.sprite),
+      508,
+      278,
+      404,
+      50,
+      t,
+    );
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `bold 15px ${FUENTE}`;
     ctx.fillText("Colgados: ¡AGÁCHATE!", 508, 356);
-    fila(ctx, game, obs.filter((e) => e.aire).map((e) => e.sprite), 508, 368, 200, 40, t);
+    fila(
+      ctx,
+      game,
+      obs.filter((e) => e.aire).map((e) => e.sprite),
+      508,
+      368,
+      200,
+      40,
+      t,
+    );
     ctx.fillStyle = "#ff8a8a";
     ctx.font = `14px ${FUENTE}`;
     ctx.fillText(
@@ -198,10 +283,13 @@ export class InstruccionesScene {
       440,
     );
     ctx.fillStyle = "#c9c6bb";
-    ctx.fillText("En el nivel 2 te persigue el Zorro: si chocas, te alcanza.", 508, 462);
+    ctx.fillText(
+      "En el nivel 2 te persigue el Zorro: si chocas, te alcanza.",
+      508,
+      462,
+    );
   }
 }
-
 
 function titulo(ctx, texto, x, y) {
   ctx.textAlign = "left";
@@ -216,13 +304,29 @@ function cajita(ctx, game, sprite, x, y, w, h, t) {
   const k = Math.min(w / def.w, h / def.h);
   const dw = def.w * k,
     dh = def.h * k;
-  drawSprite(ctx, game.assets, sprite, x + (w - dw) / 2, y + (h - dh), dw, dh, t);
+
+  drawSprite(
+    ctx,
+    game.assets,
+    sprite,
+    x + (w - dw) / 2,
+    y + (h - dh),
+    dw,
+    dh,
+    t,
+    {
+      fit: true,
+      anclaje: "abajo",
+    },
+  );
 }
 
 // Una fila de sprites del mismo alto máximo, repartidos en el ancho
 function fila(ctx, game, sprites, x, y, ancho, alto, t) {
   const paso = ancho / sprites.length;
-  sprites.forEach((s, i) => cajita(ctx, game, s, x + i * paso + 4, y, paso - 8, alto, t));
+  sprites.forEach((s, i) =>
+    cajita(ctx, game, s, x + i * paso + 4, y, paso - 8, alto, t),
+  );
 }
 
 // Mini-escena animada con Cuchi: 'caminar' | 'correr' | 'saltar' | 'agachar'
@@ -241,7 +345,8 @@ function escenita(ctx, game, x, y, w, h, t, modo) {
   ctx.fillRect(x, suelo, w, 10);
   ctx.fillStyle = "#4a4d63";
   const off = (t * vel) % 30;
-  for (let i = -1; i < w / 30 + 1; i++) ctx.fillRect(x + i * 30 - off, suelo + 4, 14, 2);
+  for (let i = -1; i < w / 30 + 1; i++)
+    ctx.fillRect(x + i * 30 - off, suelo + 4, 14, 2);
 
   const cx = x + 44; // x de Cuchi
   let cy = suelo,
@@ -281,6 +386,16 @@ function escenita(ctx, game, x, y, w, h, t, modo) {
     }
   }
   const ancho = accion === "duck" ? 44 : 36; // agachado: tan largo como alto de pie
-  drawSprite(ctx, game.assets, `cuchi_escolar_${accion}`, cx - ancho / 2, cy - alto, ancho, alto, t);
+  drawSprite(
+    ctx,
+    game.assets,
+    `cuchi_escolar_${accion}`,
+    cx - ancho / 2,
+    cy - alto,
+    ancho,
+    alto,
+    t,
+    { fit: "alto" },
+  );
   ctx.restore();
 }

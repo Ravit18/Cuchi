@@ -75,13 +75,17 @@ export const VINETAS = [
         texto:
           "Lima. Cuchi tiene 10 años, una mochila que pesa más que él y una sola misión: ir al colegio y volver a casa.",
       },
-      { quien: "cuchi_escolar", texto: "Fácil. ¿Qué tan difícil puede ser cruzar Lima?" },
+      {
+        quien: "cuchi_escolar",
+        texto: "Fácil. ¿Qué tan difícil puede ser cruzar Lima?",
+      },
     ],
   },
   {
     cuando: "7:15 a.m. · Combi a la Vía Expresa",
     fondo: "dia",
-    escena: (ctx, game, t, h) => combi(ctx, game, t, h, "cuchi_escolar", "+4 años"),
+    escena: (ctx, game, t, h) =>
+      combi(ctx, game, t, h, "cuchi_escolar", "+4 años"),
     lineas: [
       {
         quien: "narrador",
@@ -90,19 +94,26 @@ export const VINETAS = [
       },
       {
         quien: "cuchi_escolar",
-        texto: "Llevo una hora parado en el mismo bache... creo que me salió mi primera cana.",
+        texto:
+          "Llevo una hora parado en el mismo bache... creo que me salió mi primera cana.",
       },
     ],
   },
   {
     cuando: "9:30 a.m. · Seguimos en la Vía Expresa",
     fondo: "dia",
-    escena: (ctx, game, t, h) => combi(ctx, game, t, h, "cuchi_trabajador", "+10 años"),
+    escena: (ctx, game, t, h) =>
+      combi(ctx, game, t, h, "cuchi_trabajador", "+10 años"),
     lineas: [
-      { quien: "narrador", texto: "Dos horas de tráfico después, Cuchi subió escolar... y bajó con DNI." },
+      {
+        quien: "narrador",
+        texto:
+          "Dos horas de tráfico después, Cuchi subió escolar... y bajó con DNI.",
+      },
       {
         quien: "cuchi_trabajador",
-        texto: "Cobrador, ¿me cobra medio pasaje? ...¿Cómo que ya no soy escolar?",
+        texto:
+          "Cobrador, ¿me cobra medio pasaje? ...¿Cómo que ya no soy escolar?",
       },
     ],
   },
@@ -111,14 +122,20 @@ export const VINETAS = [
     fondo: "callejon",
     escena: jiron,
     lineas: [
-      { quien: "narrador", texto: "De noche, el Centro cambia. Aquí no se camina: se sobrevive." },
+      {
+        quien: "narrador",
+        texto: "De noche, el Centro cambia. Aquí no se camina: se sobrevive.",
+      },
       {
         quien: "narrador",
         texto:
           "Regla 1: celular en el calcetín. Regla 2: mochila adelante. Regla 3: nunca, NUNCA tengas hora.",
       },
       { quien: "zorro", texto: "Habla, causita... ¿tienes hora?" },
-      { quien: "cuchi_escolar", texto: "(No mires. No mires. No mires. No mires.)" },
+      {
+        quien: "cuchi_escolar",
+        texto: "(No mires. No mires. No mires. No mires.)",
+      },
     ],
   },
   {
@@ -126,10 +143,15 @@ export const VINETAS = [
     fondo: "callejon",
     escena: autoridad,
     lineas: [
-      { quien: "narrador", texto: "¿Y si llamas a la autoridad? La autoridad está ocupada... juntando para su gaseosa." },
+      {
+        quien: "narrador",
+        texto:
+          "¿Y si llamas a la autoridad? La autoridad está ocupada... juntando para su gaseosa.",
+      },
       {
         quien: "gallinazo",
-        texto: "Ciudadano, sus documentos. O un Yapa para mi gaseosa, lo que sea más rápido.",
+        texto:
+          "Ciudadano, sus documentos. O un Yapa para mi gaseosa, lo que sea más rápido.",
       },
     ],
   },
@@ -143,7 +165,11 @@ export const VINETAS = [
         texto:
           "Pero no todo está perdido: en cada esquina hay un tío con su emoliente caliente que te devuelve el alma... y un par de años.",
       },
-      { quien: "oso", texto: "¡Habla, sobrino! Linaza, cebada, alfalfa... ¡pura juventud, pues!" },
+      {
+        quien: "oso",
+        texto:
+          "¡Habla, sobrino! Linaza, cebada, alfalfa... ¡pura juventud, pues!",
+      },
     ],
   },
   {
@@ -170,7 +196,8 @@ export const VINETAS = [
       },
       {
         quien: "cuchi_escolar",
-        texto: "Salí tarde del colegio, el último bus sale en minutos y me queda poquita juventud.",
+        texto:
+          "Salí tarde del colegio, el último bus sale en minutos y me queda poquita juventud.",
       },
       { quien: "cuchi_escolar", texto: "¡Corre, Cuchi, corre!" },
     ],
@@ -257,7 +284,12 @@ export class HistoriaScene {
     ctx.fillStyle = "rgba(10,12,28,0.75)";
     ctx.fillRect(W - 166, 18, 148, 50);
     VINETAS.forEach((_, k) => {
-      ctx.fillStyle = k === this.i ? "#f2c75c" : k < this.i ? "#c9c6bb" : "rgba(255,255,255,0.25)";
+      ctx.fillStyle =
+        k === this.i
+          ? "#f2c75c"
+          : k < this.i
+            ? "#c9c6bb"
+            : "rgba(255,255,255,0.25)";
       ctx.beginPath();
       ctx.arc(W - 150 + k * 16, 32, k === this.i ? 5 : 4, 0, Math.PI * 2);
       ctx.fill();
@@ -270,7 +302,10 @@ export class HistoriaScene {
     this.dibujarTexto(ctx, game, V);
 
     // fundidos
-    const negro = Math.max(this.entrada, this.salida > 0 ? 1 - this.salida / SALIDA : 0);
+    const negro = Math.max(
+      this.entrada,
+      this.salida > 0 ? 1 - this.salida / SALIDA : 0,
+    );
     if (negro > 0) {
       ctx.fillStyle = `rgba(5,6,14,${negro})`;
       ctx.fillRect(0, 0, W, H);
@@ -285,17 +320,31 @@ export class HistoriaScene {
       y = 394,
       w = W - 48,
       h = 128;
-    panel(ctx, x, y, w, h, "rgba(12,14,30,0.96)", narrador ? "#9a98a8" : "#f2c75c");
+    panel(
+      ctx,
+      x,
+      y,
+      w,
+      h,
+      "rgba(12,14,30,0.96)",
+      narrador ? "#9a98a8" : "#f2c75c",
+    );
 
     let tx = x + 22;
     if (!narrador) {
-      drawSprite(ctx, game.assets, L.quien, x + 14, y + 14, 92, 100, this.tv);
+      drawSprite(ctx, game.assets, L.quien, x + 14, y + 14, 92, 100, this.tv, {
+        fit: true, // retrato de la viñeta: entra en su marco sin achatarse
+      });
       tx = x + 122;
     }
     ctx.textAlign = "left";
     ctx.fillStyle = narrador ? "#9a98a8" : "#f2c75c";
     ctx.font = `bold 16px ${FUENTE}`;
-    ctx.fillText(narrador ? "NARRADOR" : (SPRITES[L.quien] || {}).label || L.quien, tx, y + 28);
+    ctx.fillText(
+      narrador ? "NARRADOR" : (SPRITES[L.quien] || {}).label || L.quien,
+      tx,
+      y + 28,
+    );
 
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `${narrador ? "italic " : ""}19px ${FUENTE}`;
@@ -313,8 +362,13 @@ export class HistoriaScene {
       ctx.textAlign = "right";
       ctx.fillStyle = "#c9c6bb";
       ctx.font = `13px ${FUENTE}`;
-      const ultima = this.i === VINETAS.length - 1 && this.linea === V.lineas.length - 1;
-      ctx.fillText(ultima ? "ESPACIO: ¡a jugar!" : "ESPACIO ▸", x + w - 14, y + h - 12);
+      const ultima =
+        this.i === VINETAS.length - 1 && this.linea === V.lineas.length - 1;
+      ctx.fillText(
+        ultima ? "ESPACIO: ¡a jugar!" : "ESPACIO ▸",
+        x + w - 14,
+        y + h - 12,
+      );
     }
   }
 }
@@ -326,114 +380,99 @@ function paradero(ctx, game, t, h, fondo) {
   fondo.draw(ctx, t * 8, t);
   drawSprite(ctx, game.assets, "meta_paradero", 540, GROUND - 96, 330, 96, t);
   const bote = Math.abs(Math.sin(t * 3)) * 2;
-  drawSprite(ctx, game.assets, "cuchi_escolar", 440, GROUND - 70 - bote, 58, 70, t);
+  drawSprite(
+    ctx,
+    game.assets,
+    "cuchi_escolar",
+    440,
+    GROUND - 70 - bote,
+    58,
+    70,
+    t,
+    {
+      fit: "alto",
+    },
+  );
   globo(ctx, 470, GROUND - 100, "♪ tranqui ♪", t);
 }
 
-// Combi en el tráfico, con Cuchi aplastado en la ventana de atrás
+// Chino lleno con gente y el cuy atras (para la historia noma)
 function combi(ctx, game, t, h, cuchi, anios) {
   FONDOS.dia.draw(ctx, t * 14, t);
-  const x = 300,
-    base = GROUND - 18;
+  const bx = 250,
+    bw = 520;
+  const k = bw / 1867; // escala del PNG (1867 x 543)
+  const bh = 543 * k;
+  const by = GROUND + 6 - 502 * k; // en el PNG, y=502 es el piso de las ruedas
+  // pasan coordenadas del PNG a coordenadas de escena
+  const X = (sx) => bx + sx * k;
+  const Y = (sy) => by + sy * k;
+
   const salto = Math.abs(Math.sin(t * 9)) * 2;
   ctx.save();
   ctx.translate(0, -salto);
 
-  // humo del tubo de escape
-  for (let k = 0; k < 4; k++) {
-    const f = (t * 0.8 + k * 0.25) % 1;
+  // humo del tubo de escape (atrás, a la izquierda del bus)
+  for (let e = 0; e < 4; e++) {
+    const f = (t * 0.8 + e * 0.25) % 1;
     ctx.fillStyle = `rgba(60,60,70,${0.45 * (1 - f)})`;
     ctx.beginPath();
-    ctx.arc(x - 10 - f * 70, base - 12 - f * 30, 8 + f * 18, 0, Math.PI * 2);
+    ctx.arc(bx - 6 - f * 70, Y(470) - f * 30, 8 + f * 18, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // carrocería
-  ctx.fillStyle = "#e8e2d0";
-  ctx.beginPath();
-  ctx.moveTo(x, base);
-  ctx.lineTo(x, base - 118);
-  ctx.lineTo(x + 300, base - 118);
-  ctx.quadraticCurveTo(x + 344, base - 112, x + 350, base - 60);
-  ctx.lineTo(x + 350, base);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "#c8283c";
-  ctx.fillRect(x, base - 52, 350, 9);
-  ctx.fillStyle = "#2a5a8a";
-  ctx.fillRect(x, base - 42, 350, 7);
+  // el bus
+  drawSprite(ctx, game.assets, "meta_paradero", bx, by, bw, bh, t);
 
-  // letrero de ruta
-  ctx.fillStyle = "#f2c75c";
-  ctx.fillRect(x + 40, base - 140, 240, 22);
-  ctx.fillStyle = "#12142a";
-  ctx.font = `bold 12px ${FUENTE}`;
-  ctx.textAlign = "center";
-  ctx.fillText("CENTRO · VÍA EXPRESA · CHORRILLOS", x + 160, base - 124);
-
-  // ventanas llenas de gente apretada
-  const colores = ["#7a4a2a", "#c48a5a", "#5a3a2a", "#a8705a", "#3a2a2a"];
-  for (let k = 0; k < 5; k++) {
-    const vx = x + 14 + k * 56;
-    ctx.fillStyle = "#2a2e3a";
-    ctx.fillRect(vx, base - 108, 48, 42);
-    if (k === 0) {
-      // Cuchi pegado al vidrio de atrás
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(vx, base - 108, 48, 42);
-      ctx.clip();
-      drawSprite(ctx, game.assets, cuchi, vx + 4, base - 106, 40, 48, t);
-      ctx.restore();
-      ctx.fillStyle = "rgba(255,255,255,0.18)";
-      ctx.fillRect(vx + 6, base - 104, 16, 20); // cachete aplastado
-      continue;
-    }
-    for (let p = 0; p < 3; p++) {
-      ctx.fillStyle = colores[(k + p) % colores.length];
-      ctx.beginPath();
-      ctx.arc(vx + 10 + p * 14, base - 80 + ((k + p) % 2) * 4, 9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // parabrisas
-  ctx.fillStyle = "#6a8aaa";
-  ctx.beginPath();
-  ctx.moveTo(x + 300, base - 108);
-  ctx.quadraticCurveTo(x + 334, base - 104, x + 340, base - 66);
-  ctx.lineTo(x + 300, base - 66);
-  ctx.fill();
-
-  // puerta con el cobrador colgado
-  ctx.fillStyle = "#3a3e4a";
-  ctx.fillRect(x + 250, base - 66, 40, 66);
-  ctx.fillStyle = "#c48a5a";
-  ctx.beginPath();
-  ctx.arc(x + 292, base - 74, 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#c48a5a";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(x + 292, base - 66);
-  ctx.lineTo(x + 314, base - 82 + Math.sin(t * 8) * 6);
-  ctx.stroke();
-
-  // llantas
-  for (const lx of [x + 60, x + 290]) {
-    ctx.fillStyle = "#14111c";
+  // cabezitas (rosadas y marrones) asomando en las ventanillas, una por asiento
+  const PIEL = [
+    "#e8b0a0",
+    "#c48a5a",
+    "#8a5a3a",
+    "#f0c8b0",
+    "#7a4a2a",
+    "#a8705a",
+  ];
+  const cabezas = [
+    545, 620, 730, 790, 875, 985, 1060, 1130, 1210, 1285, 1340, 1410, 1460,
+  ];
+  cabezas.forEach((sx, i) => {
+    const bob = Math.sin(t * 3 + i * 1.7) * 1.5; // el traqueteo del tráfico
+    ctx.fillStyle = PIEL[i % PIEL.length];
     ctx.beginPath();
-    ctx.arc(lx, base, 20, 0, Math.PI * 2);
+    ctx.arc(X(sx), Y(196) + bob, 7, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#8a8ea0";
-    ctx.beginPath();
-    ctx.arc(lx, base, 8, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  });
+
+  // Cuchi pegado al vidrio de la ventana del fondo (la de más atrás)
+  const vx = X(98),
+    vy = Y(88),
+    vw = X(224) - X(98),
+    vh = Y(232) - Y(88);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(vx, vy, vw, vh);
+  ctx.clip();
+  drawSprite(
+    ctx,
+    game.assets,
+    cuchi,
+    vx + (vw - 32) / 2,
+    vy + vh - 38,
+    32,
+    38,
+    t,
+    { fit: "alto" },
+  );
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillRect(vx + vw - 13, vy + 10, 8, 16); // reflejo del vidrio
+  ctx.restore();
   ctx.restore();
 
-  if (h.linea === 0) globo(ctx, x + 330, base - 150, "¡Al fondo hay sitio!", t);
-  else bocina(ctx, x + 380, base - 120, t);
-  drawSprite(ctx, game.assets, "cono", 720, GROUND - 40, 30, 40, t);
+  if (h.linea === 0)
+    globo(ctx, bx + bw - 30, by - 16, "¡Al fondo hay sitio!", t);
+  else bocina(ctx, bx + bw + 10, by + 10, t);
+  // drawSprite(ctx, game.assets, "cono", 830, GROUND - 40, 30, 40, t);
 
   // los años que se van en el tráfico
   if (t > 0.8) {
@@ -443,9 +482,9 @@ function combi(ctx, game, t, h, cuchi, anios) {
     ctx.textAlign = "center";
     ctx.lineWidth = 6;
     ctx.strokeStyle = "#2a0a12";
-    ctx.strokeText(anios, x + 40, base - 150 - sube * 40);
+    ctx.strokeText(anios, bx + 50, by - 20 - sube * 40);
     ctx.fillStyle = "#ff5a5a";
-    ctx.fillText(anios, x + 40, base - 150 - sube * 40);
+    ctx.fillText(anios, bx + 50, by - 20 - sube * 40);
     ctx.globalAlpha = 1;
   }
   ctx.textAlign = "left";
@@ -455,7 +494,9 @@ function jiron(ctx, game, t, h, fondo) {
   fondo.draw(ctx, t * 30, t);
   const asoma = h.linea >= 2 ? 1 : Math.min(0.35, t * 0.2);
   ctx.globalAlpha = asoma;
-  drawSprite(ctx, game.assets, "zorro", 150, GROUND - 62, 90, 62, t);
+  drawSprite(ctx, game.assets, "zorro", 150, GROUND - 62, 90, 62, t, {
+    fit: "alto",
+  });
   ctx.globalAlpha = 1;
   if (h.linea >= 2) {
     // ojitos que brillan en la sombra
@@ -464,7 +505,19 @@ function jiron(ctx, game, t, h, fondo) {
     ctx.fillRect(224, GROUND - 52, 4, 3);
   }
   const miedo = h.linea >= 3 ? Math.sin(t * 40) * 1.5 : 0;
-  drawSprite(ctx, game.assets, "cuchi_escolar_run", 460 + miedo, GROUND - 72, 60, 72, t);
+  drawSprite(
+    ctx,
+    game.assets,
+    "cuchi_escolar_run",
+    460 + miedo,
+    GROUND - 72,
+    60,
+    72,
+    t,
+    {
+      fit: "alto",
+    },
+  );
   if (h.linea >= 3) gota(ctx, 524, GROUND - 74, t);
   fondo.encima(ctx, t, h.linea >= 2 ? 0.9 : 0.3);
 }
@@ -475,7 +528,14 @@ function autoridad(ctx, game, t, h, fondo) {
   const rojo = Math.floor(t * 4) % 2 === 0;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  const g = ctx.createRadialGradient(640, GROUND - 120, 10, 640, GROUND - 120, 260);
+  const g = ctx.createRadialGradient(
+    640,
+    GROUND - 120,
+    10,
+    640,
+    GROUND - 120,
+    260,
+  );
   if (g) {
     g.addColorStop(0, rojo ? "rgba(255,40,60,0.35)" : "rgba(60,90,255,0.35)");
     g.addColorStop(1, "rgba(0,0,0,0)");
@@ -483,8 +543,12 @@ function autoridad(ctx, game, t, h, fondo) {
     ctx.fillRect(300, 0, 660, GROUND + 60);
   }
   ctx.restore();
-  drawSprite(ctx, game.assets, "gallinazo", 580, GROUND - 96, 76, 96, t);
-  drawSprite(ctx, game.assets, "cuchi_escolar", 420, GROUND - 70, 58, 70, t);
+  drawSprite(ctx, game.assets, "gallinazo", 580, GROUND - 96, 76, 96, t, {
+    fit: "alto",
+  });
+  drawSprite(ctx, game.assets, "cuchi_escolar", 420, GROUND - 70, 58, 70, t, {
+    fit: "alto",
+  });
   if (h.linea >= 1) globo(ctx, 610, GROUND - 120, "S/ ?", t);
   fondo.encima(ctx, t, 0);
 }
@@ -506,7 +570,16 @@ function emoliente(ctx, game, t, h, fondo) {
   ctx.font = `bold 12px ${FUENTE}`;
   ctx.textAlign = "center";
   ctx.fillText("EMOLIENTE S/ 1", cx + 60, GROUND - 36);
-  drawSprite(ctx, game.assets, "emoliente", cx + 42, GROUND - 66 - 48, 36, 48, t);
+  drawSprite(
+    ctx,
+    game.assets,
+    "emoliente",
+    cx + 42,
+    GROUND - 66 - 48,
+    36,
+    48,
+    t,
+  );
   // vaporcito
   ctx.strokeStyle = "rgba(255,255,255,0.35)";
   ctx.lineWidth = 2;
@@ -514,17 +587,33 @@ function emoliente(ctx, game, t, h, fondo) {
     const f = (t * 0.6 + k / 3) % 1;
     ctx.beginPath();
     ctx.moveTo(cx + 54 + k * 6, GROUND - 120 - f * 40);
-    ctx.quadraticCurveTo(cx + 64 + k * 6, GROUND - 130 - f * 40, cx + 54 + k * 6, GROUND - 140 - f * 40);
+    ctx.quadraticCurveTo(
+      cx + 64 + k * 6,
+      GROUND - 130 - f * 40,
+      cx + 54 + k * 6,
+      GROUND - 140 - f * 40,
+    );
     ctx.stroke();
   }
   drawSprite(ctx, game.assets, "oso", 660, GROUND - 92, 80, 92, t);
-  drawSprite(ctx, game.assets, "cuchi_escolar", 400, GROUND - 70, 58, 70, t);
+  drawSprite(ctx, game.assets, "cuchi_escolar", 400, GROUND - 70, 58, 70, t, {
+    fit: "alto",
+  });
   ctx.textAlign = "left";
 }
 
 function casa(ctx, game, t, h, fondo) {
   fondo.draw(ctx, 2600, t);
-  dibujarMeta(ctx, game.assets, { dibujo: "casa" }, 350, GROUND - 240, 260, 240, t);
+  dibujarMeta(
+    ctx,
+    game.assets,
+    { dibujo: "casa" },
+    350,
+    GROUND - 240,
+    260,
+    240,
+    t,
+  );
   // la olla humeando en la cocina... por si acaso
   ctx.fillStyle = "#2a2e3a";
   ctx.fillRect(660, GROUND - 40, 56, 40);
@@ -535,7 +624,12 @@ function casa(ctx, game, t, h, fondo) {
     const f = (t * 0.5 + k / 3) % 1;
     ctx.beginPath();
     ctx.moveTo(672 + k * 14, GROUND - 52 - f * 50);
-    ctx.quadraticCurveTo(682 + k * 14, GROUND - 62 - f * 50, 672 + k * 14, GROUND - 72 - f * 50);
+    ctx.quadraticCurveTo(
+      682 + k * 14,
+      GROUND - 62 - f * 50,
+      672 + k * 14,
+      GROUND - 72 - f * 50,
+    );
     ctx.stroke();
   }
   if (h.linea >= 1) globo(ctx, 690, GROUND - 110, "¿...?", t);
@@ -556,9 +650,11 @@ function salida(ctx, game, t, h, fondo) {
       ctx.stroke();
     }
   }
-  const sprite = corre ? "cuchi_escolar_run" : "cuchi_escolar";
+  const sprite = "cuchi_escolar_run";
   const bote = corre ? Math.abs(Math.sin(t * 12)) * 6 : 0;
-  drawSprite(ctx, game.assets, sprite, 420, GROUND - 84 - bote, 70, 84, t);
+  drawSprite(ctx, game.assets, sprite, 420, GROUND - 84 - bote, 70, 84, t, {
+    fit: "alto",
+  });
 }
 
 // ---------- adornos ----------

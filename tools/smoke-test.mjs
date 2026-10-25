@@ -15,6 +15,8 @@ import { EndingScene } from "../src/ui/ending.js";
 import { Dialog } from "../src/ui/dialog.js";
 import { Mash } from "../src/ui/mash.js";
 import { LEVELS } from "../src/levels/index.js";
+import { infinito } from "../src/levels/infinito.js";
+import { PuntajeScene } from "../src/ui/puntaje.js";
 import { Player, ANCHO_AGACHADO, ALTO_AGACHADO } from "../src/core/player.js";
 import { PX, EDAD_ANCIANO, EDAD_INICIAL } from "../src/core/constants.js";
 import { SPRITES } from "../src/data/sprites.js";
@@ -50,6 +52,26 @@ function mulberry32(a) {
   };
 }
 
+// Imágenes falsas con el tamaño REAL de cada PNG de assets/sprites (mismas reglas
+// que Assets.load: un sprite = varios PNG o uno solo; los que no existen se ignoran
+// y quedan como placeholder). Sirve para poder medir cómo se dibujan en Node.
+function spritesConPng() {
+  const img = {};
+  for (const [nombre, def] of Object.entries(SPRITES)) {
+    const archivos = def.archivos || [nombre];
+    const imgs = archivos
+      .map((a) => {
+        const ruta = new URL(`../assets/sprites/${a}.png`, import.meta.url);
+        if (!existsSync(ruta)) return null;
+        const buf = readFileSync(ruta);
+        return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+      })
+      .filter(Boolean);
+    if (imgs.length) img[nombre] = imgs.length === 1 ? imgs[0] : imgs;
+  }
+  return img;
+}
+
 function nuevoJuego() {
   const canvas = { width: 0, height: 0, getContext: () => ctxFalso() };
   const g = new Game(canvas);
@@ -58,6 +80,8 @@ function nuevoJuego() {
   g.registrar("historia", new HistoriaScene());
   g.registrar("instrucciones", new InstruccionesScene());
   for (const n of LEVELS) g.registrar(n.id, new RunnerScene(n));
+  g.registrar("infinito", new RunnerScene(infinito));
+  g.registrar("puntaje", new PuntajeScene());
   g.registrar("ending", new EndingScene());
   g.goTo("menu");
   return g;
@@ -65,6 +89,25 @@ function nuevoJuego() {
 
 // ---------- bot ----------
 const TECLAS = ["Space", "Enter", "ArrowDown", "ArrowUp"];
+
+// Salta lo que viene por el suelo y se agacha ante lo que cuelga
+function esquivar(g, esc) {
+  const vel = esc.speed;
+  const frente = PX + 18;
+  for (const e of esc.entities) {
+    if (e.gone || e.hit || e.kind !== "obstaculo") continue;
+    const r = esc.rectDe(e);
+    const gap = r.x - frente;
+    if (gap > vel * 0.3) break;
+    if (gap < -(e.w + 40)) continue;
+    if (e.aire) {
+      if (gap < vel * 0.25) g.input.press("ArrowDown");
+    } else if (gap <= vel * 0.2 && esc.player.enSuelo) {
+      g.input.press("Space");
+    }
+    break;
+  }
+}
 
 // opciones: { jugar, ayudarRata, pagarCoima, nivelInicial, edadInicial }
 function correr(opts = {}) {
@@ -77,6 +120,7 @@ function correr(opts = {}) {
     ...opts,
   };
   const g = nuevoJuego();
+  if (o.alCrear) o.alCrear(g); // hook para tests que necesitan instrumentar el canvas
   Math.random = mulberry32(12345);
 
   if (o.nivelInicial === 1 && o.edadInicial === EDAD_INICIAL) {
@@ -120,21 +164,7 @@ function correr(opts = {}) {
           }
         }
       } else if (o.jugar) {
-        const vel = esc.speed;
-        const frente = PX + 18;
-        for (const e of esc.entities) {
-          if (e.gone || e.hit || e.kind !== "obstaculo") continue;
-          const r = esc.rectDe(e);
-          const gap = r.x - frente;
-          if (gap > vel * 0.3) break;
-          if (gap < -(e.w + 40)) continue;
-          if (e.aire) {
-            if (gap < vel * 0.25) g.input.press("ArrowDown");
-          } else if (gap <= vel * 0.2 && esc.player.enSuelo) {
-            g.input.press("Space");
-          }
-          break;
-        }
+        esquivar(g, esc);
       }
     }
     g.step(dt);
@@ -405,6 +435,53 @@ check(
   );
 }
 
+// 9b) El retrato del diálogo no se deforma: debe entrar en su caja (110x110)
+//     conservando la proporción del PNG. Si no, los retratos altos (Cuchi, Perro)
+//     salen achatados y los anchos salen más chicos de lo que son.
+{
+  const g = nuevoJuego();
+  g.state.edad = 0; // así "cuchi" resuelve a cuchi_escolar
+  const ctx = ctxFalso();
+  const llamadas = [];
+  ctx.drawImage = (...a) => llamadas.push(a);
+
+  let ok = true;
+  const detalles = [];
+  for (const quien of ["cuchi", "cerdo", "gallinazo", "perro", "zorro"]) {
+    const nombre = quien === "cuchi" ? "cuchi_escolar" : quien;
+    const ruta = new URL(`../assets/sprites/${nombre}.png`, import.meta.url);
+    if (!existsSync(ruta)) continue; // sin PNG: placeholder, no hay distorsión posible
+    const buf = readFileSync(ruta);
+    const imgW = buf.readUInt32BE(16);
+    const imgH = buf.readUInt32BE(20);
+    g.assets.img[nombre] = { width: imgW, height: imgH };
+
+    llamadas.length = 0;
+    new Dialog({ quien, texto: "prueba" }).draw(ctx, g);
+    const a = llamadas[0]; // el retrato es el primer drawImage del diálogo
+    if (!a) {
+      ok = false;
+      detalles.push(`${quien}: no dibujó`);
+      continue;
+    }
+    const [, , , sw, sh, , , dw, dh] = a;
+    const real = sw / sh;
+    const puesto = dw / dh;
+    const cabe = dw <= 110.01 && dh <= 110.01;
+    if (Math.abs(puesto - real) / real > 0.01 || !cabe) {
+      ok = false;
+      detalles.push(
+        `${quien}: dibuja ${dw.toFixed(1)}x${dh.toFixed(1)} (${puesto.toFixed(2)}) vs PNG ${imgW}x${imgH} (${real.toFixed(2)})`,
+      );
+    }
+  }
+  check(
+    "El retrato del diálogo respeta la proporción de su PNG",
+    ok,
+    detalles.join("; "),
+  );
+}
+
 // 10) Los temporizadores de combate NO se congelan con un diálogo abierto
 //    (si no, el parpadeo de invulnerabilidad se queda pegado: Cuchi "pimpea"
 //    durante toda la conversación si chocó un obstáculo justo antes).
@@ -460,6 +537,147 @@ check(
     ag.w === ANCHO_AGACHADO && ag.h === ALTO_AGACHADO && pasa && colgados.length > 0,
     `agachado=${ag.w}x${ag.h}`,
   );
+}
+
+// 11) Ninguna imagen se dibuja deformada: todo PNG que pase por drawSprite debe
+//     conservar su proporción en pantalla (si no, sale achatado o estirado).
+//     Cubre menú, historia, "Cómo jugar", los 3 niveles, diálogos, HUD y final.
+//     Ojo: los obstáculos y pickups se dibujan EXACTOS sobre su hitbox, así que
+//     si algún día agregás un PNG para uno, su caja w x h debe medir la misma
+//     proporción que el archivo (mismo criterio que ya existe para las metas).
+{
+  const img = spritesConPng();
+  const reales = new Set(Object.values(img).flat());
+  const deformes = new Set();
+
+  const medir = (g) => {
+    Object.assign(g.assets.img, img);
+    g.ctx.drawImage = (im, sx, sy, sw, sh, dx, dy, dw, dh) => {
+      if (!reales.has(im) || !sw || !sh || !dw || !dh) return;
+      const real = sw / sh;
+      const puesto = dw / dh;
+      if (Math.abs(puesto - real) / real > 0.02)
+        deformes.add(
+          `${sw}x${sh} -> ${dw.toFixed(1)}x${dh.toFixed(1)} (proporción ${real.toFixed(2)} vs ${puesto.toFixed(2)})`,
+        );
+    };
+  };
+
+  // Pantallas que el bot podría saltear: las recorremos a mano
+  const g = nuevoJuego();
+  medir(g);
+  for (const id of ["menu", "historia", "instrucciones"]) {
+    g.goTo(id);
+    for (let f = 0; f < 200; f++) {
+      if (f % 25 === 0) g.input.press("Enter");
+      g.step(1 / 60);
+    }
+  }
+
+  // Partida completa: menú -> historia -> cómo jugar -> 3 niveles con diálogos
+  const r = correr({ alCrear: medir });
+
+  // El final, que el bot nunca llega a dibujar
+  if (r.juego) {
+    r.juego.endGame({ id: "victoria" });
+    r.juego.step(1 / 60);
+  }
+
+  check(
+    "Ningún sprite se dibuja deformado (respeta la proporción de su PNG)",
+    deformes.size === 0,
+    [...deformes].slice(0, 5).join(" | "),
+  );
+}
+
+// 12) Velocidad por etapa: el niño va más rápido que el adulto y el adulto más que el viejo
+{
+  const velocidadCon = (edad) => {
+    const g = nuevoJuego();
+    g.state.edad = edad;
+    g.beginLevel(1);
+    const esc = g.scene;
+    esc.modal = null;
+    esc.entities = []; // pista libre: sin choques ni eventos
+    for (let f = 0; f < 120; f++) {
+      g.state.edad = edad; // que no cambie de etapa mientras se mide
+      g.step(1 / 60);
+    }
+    return esc.speed;
+  };
+  const nino = velocidadCon(12),
+    adulto = velocidadCon(30),
+    viejo = velocidadCon(70);
+  check(
+    "Velocidad por etapa: niño > adulto > viejo",
+    nino > adulto && adulto > viejo,
+    `niño=${nino.toFixed(0)} adulto=${adulto.toFixed(0)} viejo=${viejo.toFixed(0)}`,
+  );
+}
+
+// 13) Modo infinito: el camino se genera solo, la racha multiplica, termina en "puntaje"
+//     y el récord se guarda. Con un bot que esquiva y otro que choca con todo.
+{
+  const memoria = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (memoria.has(k) ? memoria.get(k) : null),
+    setItem: (k, v) => memoria.set(k, String(v)),
+  };
+
+  const jugar = (esquiva) => {
+    const g = nuevoJuego();
+    Math.random = mulberry32(777);
+    g.jugarInfinito();
+    const esc = g.scene;
+    const r = { g, maxEntidades: 0, multMax: 1, oso: false, emolientes: 0 };
+    for (let f = 0; f < 60 * 1200 && g.sceneId === "infinito"; f++) {
+      for (const k of TECLAS) g.input.release(k);
+      if (esc.modal) {
+        if (esc.modal.quien === "oso") r.oso = true;
+        if (f % 4 === 0) g.input.press("Enter");
+      } else if (esquiva) esquivar(g, esc);
+      g.step(1 / 60);
+      r.maxEntidades = Math.max(r.maxEntidades, esc.entities.length);
+      r.multMax = Math.max(r.multMax, esc.mult);
+      r.emolientes = esc.emolientes;
+    }
+    r.esc = esc;
+    return r;
+  };
+
+  const choca = jugar(false);
+  check(
+    "Infinito: chocando con todo, envejece y termina en la pantalla de puntaje",
+    choca.g.sceneId === "puntaje" && choca.g.scene.r.puntos > 0,
+    `escena=${choca.g.sceneId} puntos=${choca.g.scene.r?.puntos} metros=${choca.g.scene.r?.metros}`,
+  );
+
+  const bot = jugar(true);
+  const res = bot.g.scene.r || {};
+  check(
+    "Infinito: esquivando, la racha sube el multiplicador y aparecen el Oso y emolientes",
+    bot.multMax >= 3 && bot.oso && bot.emolientes > 0 && res.metros > choca.g.scene.r.metros,
+    `multMax=x${bot.multMax} oso=${bot.oso} emolientes=${bot.emolientes} metros=${res.metros} puntos=${res.puntos}`,
+  );
+  check(
+    "Infinito: lo que queda atrás se suelta (no crece la memoria)",
+    bot.maxEntidades < 40,
+    `máx. entidades a la vez=${bot.maxEntidades}`,
+  );
+
+  // Iniciales y récord: ENTER guarda el top
+  const g = bot.g;
+  for (let f = 0; f < 60 && g.sceneId === "puntaje"; f++) g.step(1 / 60);
+  g.input.press("Enter");
+  g.step(1 / 60);
+  g.input.release("Enter");
+  const top = JSON.parse(memoria.get("cuchi_records_infinito") || "[]");
+  check(
+    "Infinito: el puntaje entra al top y se guarda con iniciales",
+    top.length === 1 && top[0].puntos === res.puntos && top[0].nombre.length === 3,
+    JSON.stringify(top),
+  );
+  delete globalThis.localStorage;
 }
 
 console.log(

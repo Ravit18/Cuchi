@@ -4,6 +4,7 @@
 //   game.modificarEdad(+/-años)             -> rejuvenece/envejece a Cuchi (el recurso central)
 //   game.state                              -> estado global (ver estadoNuevo)
 //   game.nuevaPartida() / game.reintentar() / game.nivelCompletado()
+//   game.jugarInfinito()                    -> modo infinito (termina en la escena 'puntaje')
 //
 // Toda escena implementa: enter(game, params), update(dt, game), draw(ctx, game), exit(game)
 
@@ -81,7 +82,17 @@ export class Game {
     this.goTo(nivel.id);
   }
 
+  // Modo infinito (src/levels/infinito.js): partida nueva, sin niveles
+  jugarInfinito() {
+    this.state = estadoNuevo();
+    this.state.modo = "infinito";
+    this.historial = [];
+    this.checkpoint = { ...this.state };
+    this.goTo("infinito");
+  }
+
   reintentar() {
+    if (this.state.modo === "infinito") return this.jugarInfinito();
     this.state = { ...this.checkpoint };
     this.goTo(this.niveles[this.state.nivel - 1].id);
   }

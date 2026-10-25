@@ -5,13 +5,18 @@ import { W, EDAD_ANCIANO, EDAD_INICIAL } from "../core/constants.js";
 import { etapaDe } from "../core/player.js";
 import { drawSprite } from "../core/draw.js";
 import { FUENTE } from "./text.js";
+import { miles } from "../core/records.js";
 
 const COLORES_ETAPA = {
   escolar: "#8be28b",
   trabajador: "#f2c75c",
   anciano: "#ff6b6b",
 };
-const NOMBRE_ETAPA = { escolar: "NIÑO", trabajador: "ADULTO", anciano: "VIEJO" };
+const NOMBRE_ETAPA = {
+  escolar: "NIÑO",
+  trabajador: "ADULTO",
+  anciano: "VIEJO",
+};
 
 // Camino de un rectángulo con esquinas redondeadas (no lo rellena)
 function redondo(ctx, x, y, w, h, r) {
@@ -71,6 +76,51 @@ function rayo(ctx, x, y, color) {
   ctx.fill();
 }
 
+// Modo infinito: puntos grandes, multiplicador de racha y metros (en lugar de la barra de progreso)
+const COLORES_MULT = ["#c9c6bb", "#8be28b", "#6fc3e8", "#b57bff", "#ff8a5a"];
+
+function dibujarPuntaje(ctx, esc, t) {
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `900 24px ${FUENTE}`;
+  const txt = miles(esc.puntos);
+  ctx.fillText(txt, W / 2, 62);
+  const ancho = ctx.measureText(txt).width;
+  if (esc.mult > 1) {
+    const late = 1 + Math.sin(t * 8) * 0.06;
+    ctx.save();
+    ctx.translate(W / 2 + ancho / 2 + 26, 54);
+    ctx.scale(late, late);
+    redondo(ctx, -20, -11, 40, 22, 11);
+    ctx.fillStyle = COLORES_MULT[esc.mult - 1] || "#ff8a5a";
+    ctx.fill();
+    ctx.fillStyle = "#12142a";
+    ctx.font = `900 14px ${FUENTE}`;
+    ctx.fillText(`x${esc.mult}`, 0, 5);
+    ctx.restore();
+  }
+  ctx.fillStyle = "#9a98a8";
+  ctx.font = `bold 11px ${FUENTE}`;
+  ctx.textAlign = "right";
+  ctx.fillText(`${miles(esc.metros)} m`, W / 2 - 10, 78);
+  ctx.textAlign = "left";
+  ctx.fillText(`racha ${esc.racha}`, W / 2 + 10, 78);
+
+  // Cartel de entrada: dura un par de segundos
+  if (esc.t < 2.6) {
+    ctx.globalAlpha = Math.min(1, (2.6 - esc.t) / 0.6);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f2c75c";
+    ctx.font = `900 46px ${FUENTE}`;
+    ctx.fillText("MODO INFINITO", W / 2, 210);
+    ctx.fillStyle = "#f4f1e8";
+    ctx.font = `italic 18px ${FUENTE}`;
+    ctx.fillText("Corre hasta que se te acabe la juventud. Esquiva seguido para multiplicar.", W / 2, 242);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = "left";
+}
+
 // Banderita a cuadros de la meta
 function bandera(ctx, x, y) {
   ctx.fillStyle = "#c9c6bb";
@@ -119,12 +169,23 @@ export function dibujarHUD(ctx, game, esc) {
   ctx.beginPath();
   ctx.arc(mx, my, 28, 0, Math.PI * 2);
   ctx.stroke();
-  const vida = Math.min(1, (st.edad - EDAD_INICIAL) / (EDAD_ANCIANO - EDAD_INICIAL));
+  const vida = Math.min(
+    1,
+    (st.edad - EDAD_INICIAL) / (EDAD_ANCIANO - EDAD_INICIAL),
+  );
   ctx.strokeStyle = esAnciano && Math.floor(t * 4) % 2 ? "#ffffff" : color;
   ctx.beginPath();
-  ctx.arc(mx, my, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, vida));
+  ctx.arc(
+    mx,
+    my,
+    28,
+    -Math.PI / 2,
+    -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, vida),
+  );
   ctx.stroke();
-  drawSprite(ctx, game.assets, `cuchi_${etapa}`, mx - 18, my - 22, 36, 42, t);
+  drawSprite(ctx, game.assets, `cuchi_${etapa}`, mx - 18, my - 22, 36, 42, t, {
+    fit: true,
+  });
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#9a98a8";
@@ -166,7 +227,11 @@ export function dibujarHUD(ctx, game, esc) {
       88,
       12,
       esAnciano ? 0 : esc.aliento,
-      esc.agotado ? ["#ff6b6b", "#c23a3a"] : esc.corriendo ? ["#ffe9a8", "#f2a93c"] : ["#9be3ff", "#3f9fd8"],
+      esc.agotado
+        ? ["#ff6b6b", "#c23a3a"]
+        : esc.corriendo
+          ? ["#ffe9a8", "#f2a93c"]
+          : ["#9be3ff", "#3f9fd8"],
     );
     // marcas de la barra, como una pila
     ctx.fillStyle = "rgba(12,14,32,0.6)";
@@ -192,23 +257,29 @@ export function dibujarHUD(ctx, game, esc) {
   ctx.textAlign = "left";
   ctx.fillText(L.nombre, tx0 + nw + 8, 33);
 
-  const bx = W / 2 - 140,
-    by = 46,
-    bw = 270;
-  const avance = Math.min(1, esc.dist / L.longitud);
-  barra(ctx, bx, by, bw, 10, avance, ["#7fe0c0", "#2f9f86"]);
-  ctx.fillStyle = "rgba(255,255,255,0.25)";
-  for (let x = bx + 12 - ((t * 40) % 24); x < bx + bw * avance - 8; x += 24)
-    if (x > bx + 4) ctx.fillRect(x, by + 4, 10, 2); // rayas de pista corriendo
-  bandera(ctx, bx + bw + 8, by - 8);
-  ctx.fillStyle = "#12142a";
-  ctx.beginPath();
-  ctx.arc(bx + bw * avance, by + 5, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = color;
-  ctx.stroke();
-  drawSprite(ctx, game.assets, `cuchi_${etapa}`, bx + bw * avance - 8, by - 5, 16, 19, t);
+  if (L.infinito) {
+    dibujarPuntaje(ctx, esc, t);
+  } else {
+    const bx = W / 2 - 140,
+      by = 46,
+      bw = 270;
+    const avance = Math.min(1, esc.dist / L.longitud);
+    barra(ctx, bx, by, bw, 10, avance, ["#7fe0c0", "#2f9f86"]);
+    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    for (let x = bx + 12 - ((t * 40) % 24); x < bx + bw * avance - 8; x += 24)
+      if (x > bx + 4) ctx.fillRect(x, by + 4, 10, 2); // rayas de pista corriendo
+    bandera(ctx, bx + bw + 8, by - 8);
+    ctx.fillStyle = "#12142a";
+    ctx.beginPath();
+    ctx.arc(bx + bw * avance, by + 5, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    drawSprite(ctx, game.assets, `cuchi_${etapa}`, bx + bw * avance - 8, by - 5, 16, 19, t, {
+      fit: true,
+    });
+  }
 
   // Barra del Zorro (solo si hay persecución)
   if (L.persecucion) {
@@ -219,11 +290,23 @@ export function dibujarHUD(ctx, game, esc) {
     ctx.textAlign = "right";
     ctx.fillStyle = late ? "#ffffff" : cerca ? "#ff6b6b" : "#e8a070";
     ctx.font = `bold 11px ${FUENTE}`;
-    ctx.fillText(cerca ? "¡EL ZORRO TE ALCANZA!" : "ZORRO DETRÁS", W / 2 + 10, 77);
-    barra(ctx, W / 2 + 18, 69, 120, 9, frac, cerca ? ["#ff8a8a", "#d02a2a"] : ["#ffb070", "#c8641e"]);
+    ctx.fillText(
+      cerca ? "¡EL ZORRO TE ALCANZA!" : "ZORRO DETRÁS",
+      W / 2 + 10,
+      77,
+    );
+    barra(
+      ctx,
+      W / 2 + 18,
+      69,
+      120,
+      9,
+      frac,
+      cerca ? ["#ff8a8a", "#d02a2a"] : ["#ffb070", "#c8641e"],
+    );
   }
 
-  // Yapa: tarjetita morada tipo billetera
+  // Yapa: tarjetita morada tipo billetera (en el modo infinito muestra el récord a batir)
   const yx = W - 156,
     yy = 18;
   redondo(ctx, yx, yy, 132, 42, 10);
@@ -240,23 +323,36 @@ export function dibujarHUD(ctx, game, esc) {
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.font = `bold 10px ${FUENTE}`;
-  ctx.fillText("YAPA", yx + 12, yy + 15);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `900 20px ${FUENTE}`;
-  ctx.fillText(`S/ ${st.yape}`, yx + 12, yy + 35);
-  ctx.fillStyle = "#f2c75c";
-  ctx.beginPath();
-  ctx.arc(yx + 112, yy + 21, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#8a5a1a";
-  ctx.font = `bold 11px ${FUENTE}`;
-  ctx.textAlign = "center";
-  ctx.fillText("S/", yx + 112, yy + 25);
+  if (L.infinito) {
+    const rec = esc.record;
+    const superado = rec && esc.puntos > rec.puntos;
+    ctx.fillText(superado ? "¡NUEVO RÉCORD!" : rec ? `RÉCORD · ${rec.nombre}` : "RÉCORD", yx + 12, yy + 15);
+    ctx.fillStyle = superado ? "#8be28b" : "#ffffff";
+    ctx.font = `900 20px ${FUENTE}`;
+    ctx.fillText(rec ? miles(Math.max(rec.puntos, superado ? esc.puntos : 0)) : "—", yx + 12, yy + 35);
+  } else {
+    ctx.fillText("YAPA", yx + 12, yy + 15);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `900 20px ${FUENTE}`;
+    ctx.fillText(`S/ ${st.yape}`, yx + 12, yy + 35);
+    ctx.fillStyle = "#f2c75c";
+    ctx.beginPath();
+    ctx.arc(yx + 112, yy + 21, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#8a5a1a";
+    ctx.font = `bold 11px ${FUENTE}`;
+    ctx.textAlign = "center";
+    ctx.fillText("S/", yx + 112, yy + 25);
+  }
   if (L.num >= 2) {
     ctx.textAlign = "right";
     ctx.fillStyle = st.ayudoRata ? "#8be28b" : "#8a8a99";
     ctx.font = `bold 10px ${FUENTE}`;
-    ctx.fillText(st.ayudoRata ? "✔ ATAJOS DEL PERRO" : "✖ SIN ATAJOS", W - 26, 77);
+    ctx.fillText(
+      st.ayudoRata ? "✔ ATAJOS DEL PERRO" : "✖ SIN ATAJOS",
+      W - 26,
+      77,
+    );
   }
   ctx.textAlign = "left";
 
@@ -276,7 +372,11 @@ export function dibujarHUD(ctx, game, esc) {
     ctx.fillText(`¡SE TE ACABA LA VIDA!`, W / 2, ay);
     ctx.fillStyle = "#ff6b6b";
     ctx.font = `bold 24px ${FUENTE}`;
-    ctx.fillText(`${Math.max(0, esc.vidaAnciano).toFixed(1)} s`, W / 2, ay + 30);
+    ctx.fillText(
+      `${Math.max(0, esc.vidaAnciano).toFixed(1)} s`,
+      W / 2,
+      ay + 30,
+    );
     ctx.textAlign = "left";
   }
 

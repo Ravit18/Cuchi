@@ -1,6 +1,26 @@
 import { SPRITES } from "../data/sprites.js";
 
-export function drawSprite(ctx, assets, nombre, x, y, w, h, t = 0) {
+function caja(opts, imgW, imgH, x, y, w, h) {
+  const modo = opts.fit === true ? "contain" : opts.fit;
+  if (modo === "alto") {
+    const dw = (imgW / imgH) * h;
+    return { x: x + (w - dw) / 2, y, w: dw, h };
+  }
+  if (modo === "contain") {
+    const k = Math.min(w / imgW, h / imgH);
+    const dw = imgW * k,
+      dh = imgH * k;
+    return {
+      x: x + (w - dw) / 2,
+      y: opts.anclaje === "abajo" ? y + (h - dh) : y + (h - dh) / 2,
+      w: dw,
+      h: dh,
+    };
+  }
+  return { x, y, w, h };
+}
+
+export function drawSprite(ctx, assets, nombre, x, y, w, h, t = 0, opts = {}) {
   const def = SPRITES[nombre] || {};
   const entrada = assets.img[nombre];
 
@@ -9,7 +29,8 @@ export function drawSprite(ctx, assets, nombre, x, y, w, h, t = 0) {
     if (Array.isArray(entrada)) {
       const f = Math.floor(t * (def.fps || 8)) % entrada.length;
       const img = entrada[f];
-      ctx.drawImage(img, 0, 0, img.width, img.height, x, y, w, h);
+      const c = caja(opts, img.width, img.height, x, y, w, h);
+      ctx.drawImage(img, 0, 0, img.width, img.height, c.x, c.y, c.w, c.h);
       return;
     }
     // Un solo archivo: opcionalmente una tira horizontal de `frames` fotogramas
@@ -17,7 +38,8 @@ export function drawSprite(ctx, assets, nombre, x, y, w, h, t = 0) {
     const frames = def.frames || 1;
     const fw = img.width / frames;
     const f = frames > 1 ? Math.floor(t * (def.fps || 8)) % frames : 0;
-    ctx.drawImage(img, f * fw, 0, fw, img.height, x, y, w, h);
+    const c = caja(opts, fw, img.height, x, y, w, h);
+    ctx.drawImage(img, f * fw, 0, fw, img.height, c.x, c.y, c.w, c.h);
     return;
   }
 

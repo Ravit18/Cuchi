@@ -3,9 +3,9 @@
 // (PNG o JPG, idealmente cuadrada). Si no hay imagen se dibuja un avatar con la inicial.
 
 export const INTEGRANTES = [
-  { nombre: "Integrante 1", rol: "Rol", foto: "assets/integrantes/integrante1.png" },
-  { nombre: "Integrante 2", rol: "Rol", foto: "assets/integrantes/integrante2.png" },
-  { nombre: "Integrante 3", rol: "Rol", foto: "assets/integrantes/integrante3.png" },
-  { nombre: "Integrante 4", rol: "Rol", foto: "assets/integrantes/integrante4.png" },
-  { nombre: "Integrante 5", rol: "Rol", foto: "assets/integrantes/integrante5.png" },
+  { nombre: "Ravit18", rol: "Programador", foto: "assets/integrantes/integrante1.jpeg" },
+  { nombre: "PollitoConPapass", rol: "Programador", foto: "assets/integrantes/integrante2.jpg" },
+  { nombre: "LimonCanela", rol: "Diseñadora", foto: "assets/integrantes/integrante3.jpg" },
+  { nombre: "Emoliente", rol: "Diseñadora", foto: "assets/integrantes/integrante4.jpeg" },
+  { nombre: "Gonzalo", rol: "Música", foto: "assets/integrantes/integrante5.jpeg" },
 ];

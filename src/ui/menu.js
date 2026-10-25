@@ -4,6 +4,7 @@ import { W, H, GROUND, EDAD_INICIAL, ETAPA_ESCOLAR, EDAD_ANCIANO } from "../core
 import { Background } from "../core/background.js";
 import { drawSprite } from "../core/draw.js";
 import { FUENTE } from "./text.js";
+import { mejorRecord, miles } from "../core/records.js";
 
 const CICLO = 9; // segundos que tarda Cuchi en pasar de niño a viejo en el menú
 const EDAD_FINAL = EDAD_ANCIANO + 12;
@@ -27,12 +28,14 @@ export class MenuScene {
     this.polvo = []; // nubecitas que levanta Cuchi al correr
     this.chispas = []; // el "¡puf!" cuando cambia de etapa
     this.etapaAnterior = "escolar";
+    this.record = mejorRecord();
   }
 
   update(dt, game) {
     this.t += dt;
     if (game.input.ok) game.goTo("historia"); // historia -> cómo jugar -> nivel 1
     else if (game.input.key("KeyC")) game.goTo("equipo");
+    else if (game.input.key("KeyI")) game.jugarInfinito();
 
     const etapa = etapaDe(this.edad());
     if (etapa !== this.etapaAnterior) {
@@ -115,6 +118,20 @@ export class MenuScene {
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `bold 15px ${FUENTE}`;
     ctx.fillText("Ver el equipo", W - 118, 37);
+
+    // Modo infinito y el récord a batir
+    tecla(ctx, "I", 24, 18);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f4f1e8";
+    ctx.font = `bold 15px ${FUENTE}`;
+    ctx.fillText("Modo infinito ∞", 58, 37);
+    ctx.fillStyle = "#b57bff";
+    ctx.font = `bold 13px ${FUENTE}`;
+    ctx.fillText(
+      this.record ? `Récord: ${miles(this.record.puntos)} · ${this.record.nombre}` : "Récord: ¡sé el primero!",
+      26,
+      64,
+    );
     ctx.textAlign = "left";
   }
 
@@ -152,7 +169,9 @@ export class MenuScene {
 
     const vel = etapa === "anciano" ? 5 : 11;
     const bote = Math.abs(Math.sin(t * vel)) * (etapa === "anciano" ? 3 : 7);
-    drawSprite(ctx, game.assets, `cuchi_${etapa}_run`, cx - 35, GROUND - 84 - bote, 70, 84, t);
+    drawSprite(ctx, game.assets, `cuchi_${etapa}_run`, cx - 35, GROUND - 84 - bote, 70, 84, t, {
+      fit: "alto",
+    });
 
     for (const c of this.chispas) {
       ctx.fillStyle = `rgba(255,230,140,${c.vida * 2})`;

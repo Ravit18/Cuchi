@@ -80,7 +80,8 @@ export class Player {
     if (golpeado) accion = "hit";
     else if (!this.enSuelo) accion = "jump";
     else if (this.agachado) accion = "duck";
-    if (accion === "duck") return this.dibujarAgachado(ctx, assets, spriteDe(edad, accion), t);
+    if (accion === "duck")
+      return this.dibujarAgachado(ctx, assets, spriteDe(edad, accion), t);
     drawSprite(
       ctx,
       assets,
@@ -90,20 +91,21 @@ export class Player {
       60,
       this.alto,
       t,
+      { fit: "alto" }, // cada etapa/acción tiene otra proporción: sin esto sale estirado
     );
   }
 
-  // La imagen agachada entra en la caja del hitbox sin deformarse (cada edad tiene otra proporción)
   dibujarAgachado(ctx, assets, nombre, t) {
-    let w = ANCHO_AGACHADO,
-      h = ALTO_AGACHADO;
-    const entrada = assets.img[nombre];
-    const img = Array.isArray(entrada) ? entrada[0] : entrada;
-    if (img) {
-      const k = Math.min(w / img.width, h / img.height);
-      w = img.width * k;
-      h = img.height * k;
-    }
-    drawSprite(ctx, assets, nombre, PX - w / 2, this.y - h, w, h, t);
+    drawSprite(
+      ctx,
+      assets,
+      nombre,
+      PX - ANCHO_AGACHADO / 2,
+      this.y - ALTO_AGACHADO,
+      ANCHO_AGACHADO,
+      ALTO_AGACHADO,
+      t,
+      { fit: true, anclaje: "abajo" },
+    );
   }
 }
