@@ -3,6 +3,7 @@ import { INTEGRANTES } from "../data/integrantes.js";
 
 // Pantallas de bienvenida
 export const PANTALLAS = {
+  logo: "assets/imgs/logo_letras.png",
   bienvenida: "assets/imgs/pericotito_welcome_page.png",
   yaNoSoporto: "assets/imgs/ya_no_soporto.png",
 };

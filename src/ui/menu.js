@@ -1,6 +1,13 @@
 // Menú principal.
 
-import { W, H, GROUND, EDAD_INICIAL, ETAPA_ESCOLAR, EDAD_ANCIANO } from "../core/constants.js";
+import {
+  W,
+  H,
+  GROUND,
+  EDAD_INICIAL,
+  ETAPA_ESCOLAR,
+  EDAD_ANCIANO,
+} from "../core/constants.js";
 import { Background } from "../core/background.js";
 import { drawSprite } from "../core/draw.js";
 import { FUENTE, redondo } from "./text.js";
@@ -10,7 +17,6 @@ import { mejorRecord, miles } from "../core/records.js";
 // azul noche de los sprites, para que los carteles parezcan parte de la misma ciudad.
 const P = {
   contorno: "#14182e", // el mismo trazo oscuro que tienen los personajes
-  noche: "#1b2340", // cielo
   edificio: "#38426b", // edificios cercanos
   ventana: "#f2c75c", // luz de las ventanas: el único color de acento
   ventanaClara: "#ffe08a",
@@ -60,7 +66,13 @@ export class MenuScene {
     if (etapa !== this.etapaAnterior) {
       for (let i = 0; i < 18; i++) {
         const a = (i / 18) * Math.PI * 2;
-        this.chispas.push({ x: W / 2, y: GROUND - 45, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, vida: 0.5 });
+        this.chispas.push({
+          x: W / 2,
+          y: GROUND - 45,
+          vx: Math.cos(a) * 140,
+          vy: Math.sin(a) * 140,
+          vida: 0.5,
+        });
       }
       this.etapaAnterior = etapa;
     }
@@ -102,12 +114,25 @@ export class MenuScene {
       ctx.fillRect(0, 0, W, H);
     }
 
-    titulo(ctx, t);
-    cinta(ctx, "¡Corre, Cuchi, corre!", W / 2, 186, t);
+    const logo = game.assets.pantallas.logo;
+    if (logo) {
+      const alto = 280;
+      const ancho = (logo.width / logo.height) * alto;
+      // late como si respirara: crece y se achica despacio, con un vaivén apenas visible
+      const escala = 1 + 0.045 * Math.sin(t * 2.6);
+      const giro = 0.012 * Math.sin(t * 1.3);
+      ctx.save();
+      ctx.translate(W / 2, -12 + alto / 2);
+      ctx.rotate(giro);
+      ctx.scale(escala, escala);
+      ctx.drawImage(logo, -ancho / 2, -alto / 2, ancho, alto);
+      ctx.restore();
+    }
 
     ctx.textAlign = "center";
     ctx.font = `italic 17px ${FUENTE}`;
-    const frase = "Un cuy, el Centro de Lima de noche... y muy poca juventud para llegar a casa.";
+    const frase =
+      "Un cuy, el Centro de Lima de noche... y muy poca juventud para llegar a casa.";
     ctx.fillStyle = "rgba(0,0,0,0.75)";
     ctx.fillText(frase, W / 2 + 2, 240);
     ctx.fillStyle = P.luna;
@@ -130,7 +155,11 @@ export class MenuScene {
     ctx.textAlign = "center";
     ctx.fillStyle = "#9a98a8";
     ctx.font = `italic 14px ${FUENTE}`;
-    ctx.fillText("El tiempo corre... y te hace viejo. No te quedes en el camino.", W / 2, 528);
+    ctx.fillText(
+      "El tiempo corre... y te hace viejo. No te quedes en el camino.",
+      W / 2,
+      528,
+    );
 
     tecla(ctx, "C", W - 150, 18);
     ctx.textAlign = "left";
@@ -147,7 +176,9 @@ export class MenuScene {
     ctx.fillStyle = P.ventanaClara;
     ctx.font = `bold 13px ${FUENTE}`;
     ctx.fillText(
-      this.record ? `Récord: ${miles(this.record.puntos)} · ${this.record.nombre}` : "Récord: ¡sé el primero!",
+      this.record
+        ? `Récord: ${miles(this.record.puntos)} · ${this.record.nombre}`
+        : "Récord: ¡sé el primero!",
       26,
       64,
     );
@@ -188,9 +219,19 @@ export class MenuScene {
 
     const vel = etapa === "anciano" ? 5 : 11;
     const bote = Math.abs(Math.sin(t * vel)) * (etapa === "anciano" ? 3 : 7);
-    drawSprite(ctx, game.assets, `cuchi_${etapa}_run`, cx - 35, GROUND - 84 - bote, 70, 84, t, {
-      fit: "alto",
-    });
+    drawSprite(
+      ctx,
+      game.assets,
+      `cuchi_${etapa}_run`,
+      cx - 35,
+      GROUND - 84 - bote,
+      70,
+      84,
+      t,
+      {
+        fit: "alto",
+      },
+    );
 
     for (const c of this.chispas) {
       ctx.fillStyle = `rgba(255,230,140,${c.vida * 2})`;
@@ -198,7 +239,12 @@ export class MenuScene {
     }
 
     // Globito con la edad que sube: globo de cómic con el mismo contorno que los personajes
-    const color = etapa === "escolar" ? "#5fae5f" : etapa === "trabajador" ? "#c8962a" : "#d0484a";
+    const color =
+      etapa === "escolar"
+        ? "#5fae5f"
+        : etapa === "trabajador"
+          ? "#c8962a"
+          : "#d0484a";
     const bx = cx + 48,
       by = GROUND - 128;
     ctx.beginPath();
@@ -226,46 +272,6 @@ function etapaDe(edad) {
   if (edad < ETAPA_ESCOLAR) return "escolar";
   if (edad < EDAD_ANCIANO) return "trabajador";
   return "anciano";
-}
-
-// "CUCHI" con letras que rebotan, sombra en bloque y brillo dorado
-function titulo(ctx, t) {
-  const letras = "CUCHI".split("");
-  ctx.font = `900 104px ${FUENTE}`;
-  ctx.textAlign = "center";
-  const anchos = letras.map((l) => ctx.measureText(l).width + 6);
-  let x = W / 2 - anchos.reduce((a, b) => a + b, 0) / 2;
-  letras.forEach((l, i) => {
-    const lx = x + anchos[i] / 2;
-    const ly = 140 - Math.abs(Math.sin(t * 3 - i * 0.5)) * 10;
-    const giro = Math.sin(t * 2 + i) * 0.06;
-    ctx.save();
-    ctx.translate(lx, ly);
-    ctx.rotate(giro);
-    // bloque en el tono de los edificios, como si el letrero estuviera pintado en la ciudad
-    for (let k = 7; k > 0; k--) {
-      ctx.fillStyle = k > 5 ? P.contorno : P.edificio;
-      ctx.fillText(l, k * 0.8, k);
-    }
-    // luz de ventana encendida que brilla un poco, como la luna
-    ctx.shadowColor = "rgba(242,199,92,0.55)";
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = P.ventana;
-    ctx.fillText(l, 0, 0);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = P.ventanaClara; // brillo plano arriba, sin degradado
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(-80, -90, 160, 34);
-    ctx.clip();
-    ctx.fillText(l, 0, 0);
-    ctx.restore();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = P.contorno;
-    ctx.strokeText(l, 0, 0);
-    ctx.restore();
-    x += anchos[i];
-  });
 }
 
 // Letrero luminoso de barrio, colgado de dos cables (como los de los postes del juego)
