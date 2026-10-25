@@ -1,0 +1,27 @@
+Música y efectos de sonido del juego.
+
+Copiar aquí los archivos con estos nombres (mp3, ogg o wav).
+Los .wav que vienen son de DEMO (generados con tools/generar-audio.py, sin derechos):
+si ponen un .mp3 con el mismo nombre, el juego usa el .mp3. Si falta alguno, el juego
+sigue funcionando en silencio. Los volúmenes se ajustan en src/data/sonidos.js.
+
+MÚSICA (se repite en bucle)
+  musica_menu.mp3       menú y pantalla "Cómo jugar"
+  musica_nivel1.mp3     Nivel 1: La última clase
+  musica_nivel2.mp3     Nivel 2: El callejón del Zorro
+  musica_nivel3.mp3     Nivel 3: Corre, Cuchi, corre
+  musica_victoria.mp3   final bueno (suena una vez)
+  musica_derrota.mp3    finales malos (suena una vez)
+
+EFECTOS (cortos, de preferencia menos de 1 segundo)
+  salto.mp3         Cuchi salta
+  golpe.mp3         choca con un obstáculo
+  emoliente.mp3     recoge un emoliente
+  mototaxi.mp3      sube al mototaxi
+  sin_aliento.mp3   se acabó la barra de correr (+4 años)
+  anciano.mp3       Cuchi se hizo anciano (alarma)
+  meta.mp3          llega a la meta del nivel
+  dialogo.mp3       avanzar un diálogo
+  elegir.mp3        elegir una opción
+  mash.mp3          cada ESPACIO en "Zafa de la clase"
+  pausa.mp3         abrir la pausa

@@ -1,0 +1,491 @@
+// API para los eventos (src/data/events.js): decir, elegir, mash, edad, saltar, acercarZorro, flotante.
+
+import {
+  W,
+  GROUND,
+  PX,
+  EDAD_ANCIANO,
+  VIDA_ANCIANO,
+  VELOCIDAD_ANCIANO,
+  VEL_CORRER,
+  VEJEZ_CORRER,
+  ALIENTO_GASTO,
+  ALIENTO_RECARGA,
+  ALIENTO_MINIMO,
+  ALIENTO_ESPERA,
+  ALIENTO_ESPERA_AGOTADO,
+  EDAD_SIN_ALIENTO,
+} from "./constants.js";
+import { Player, etapaDe, spriteDe } from "./player.js";
+import { Background } from "./background.js";
+import { drawSprite } from "./draw.js";
+import { ENTITIES } from "../data/entities.js";
+import { EVENTOS } from "../data/events.js";
+import { armarSpawns } from "../levels/generar.js";
+import { Dialog } from "../ui/dialog.js";
+import { Mash } from "../ui/mash.js";
+import { Pausa } from "../ui/pausa.js";
+import { dibujarHUD } from "../ui/hud.js";
+import { FUENTE } from "../ui/text.js";
+
+function solapa(a, b) {
+  return (
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+  );
+}
+
+export class RunnerScene {
+  constructor(level) {
+    this.level = level;
+    this.bg = new Background(level.paleta, level.num * 11 + 5, {
+      colegioHasta: level.colegioHasta || 0,
+    });
+  }
+
+  enter(game) {
+    const L = this.level;
+    this.game = game;
+    this.t = 0;
+    this.dist = 0;
+    this.speed = L.velocidad;
+    this.player = new Player();
+
+    this.entities = armarSpawns(L)
+      .map((s) => {
+        const def = ENTITIES[s.tipo];
+        if (!def)
+          throw new Error(
+            `Nivel ${L.num}: tipo desconocido "${s.tipo}" (ver src/data/entities.js)`,
+          );
+        return { ...def, ...s, hit: false, gone: false, done: false };
+      })
+      .sort((a, b) => a.x - b.x);
+
+    this.stun = 0;
+    this.inv = 0;
+    this.boost = 0;
+    this.shake = 0;
+    this.floaters = [];
+    this.modal = null;
+    this.pausa = null;
+    game.input.consumirBlur(); // un blur de antes (en el menú) no debe pausar al entrar
+    this.over = false;
+    this.completado = false;
+    this.vidaAnciano = 0; // segundos de gracia que le quedan desde que se hace anciano
+    this.aliento = 1; // 0..1: lo que le queda para correr
+    this.agotado = false; // se quedó sin aliento: no corre hasta recuperar ALIENTO_MINIMO
+    this.corriendo = false;
+    this.esperaAliento = 0; // segundos antes de que el aliento empiece a recargarse
+    this.gap = L.persecucion ? L.persecucion.gapInicial : 0;
+
+    this.decir(L.intro);
+  }
+
+  exit() {
+    this.modal = null;
+    this.pausa = null;
+  }
+
+  pausar(game) {
+    game.audio.efecto("pausa");
+    game.audio.atenuar(true);
+    this.pausa = new Pausa({
+      alElegir: (accion) => {
+        this.pausa = null;
+        game.audio.atenuar(false);
+        if (accion === "reintentar") game.reintentar();
+        else if (accion === "menu") game.goTo("menu");
+      },
+    });
+  }
+
+  decir(lineas, luego) {
+    const siguiente = (i) => {
+      if (i >= lineas.length) {
+        if (luego) luego();
+        return;
+      }
+      this.modal = new Dialog({
+        ...lineas[i],
+        alTerminar: () => siguiente(i + 1),
+      });
+    };
+    siguiente(0);
+  }
+
+  elegir({ quien, texto, opciones }, alResponder) {
+    this.modal = new Dialog({
+      quien,
+      texto,
+      opciones,
+      alTerminar: alResponder,
+    });
+  }
+
+  mash(opts, alTerminar) {
+    this.modal = new Mash({ ...opts, alTerminar });
+  }
+
+  edad(n) {
+    // n positivo envejece, negativo rejuvenece
+    this.game.state.edad = Math.max(0, this.game.state.edad + n);
+    this.flotante(
+      (n > 0 ? "+" : "") + n + " años",
+      n > 0 ? "#ff6b6b" : "#8be28b",
+    );
+  }
+
+  saltar(px) {
+    const d0 = this.dist;
+    this.dist += px;
+    for (const e of this.entities) {
+      if (!e.gone && e.x > d0 && e.x <= this.dist) e.gone = true;
+    }
+    this.inv = Math.max(this.inv, 1.0);
+    this.game.state.atajos++;
+    this.flotante("¡Atajo!", "#8be28b");
+  }
+
+  acercarZorro(px) {
+    if (this.level.persecucion) this.gap = Math.max(1, this.gap - px);
+  }
+
+  flotante(texto, color) {
+    this.floaters.push({ texto, color, t: 0, x: PX + 30, y: GROUND - 120 });
+  }
+
+  // === Reglas ===
+
+  fallar(id) {
+    if (this.over) return;
+    this.over = true;
+    this.game.endGame({ id });
+  }
+
+  // Los últimos segundos de vida de un anciano: corren siempre
+  contarAnciano(dt) {
+    const st = this.game.state;
+    if (st.edad < EDAD_ANCIANO) return false;
+    if (this.vidaAnciano <= 0) {
+      this.vidaAnciano = VIDA_ANCIANO;
+      this.game.audio.efecto("anciano");
+    }
+    this.vidaAnciano -= dt;
+    if (this.vidaAnciano <= 0) {
+      this.fallar(this.level.finales.sinTiempo);
+      return true;
+    }
+    return false;
+  }
+
+  rectDe(e) {
+    const x = e.x - this.dist + PX;
+    let y;
+    if (e.kind === "evento") y = GROUND - e.h;
+    else if (e.aire) y = GROUND - 60 - e.h;
+    else y = GROUND - e.h - (e.elev || 0);
+    return { x, y, w: e.w, h: e.h };
+  }
+
+  golpe(e) {
+    this.game.audio.efecto("golpe");
+    const L = this.level;
+    e.hit = true;
+    const penal = e.penal ?? 4;
+    this.edad(penal);
+    this.stun = 0.45;
+    this.inv = 1.1;
+    this.shake = 0.25;
+    if (L.persecucion) this.gap -= L.persecucion.golpe;
+  }
+
+  recoger(e) {
+    e.gone = true;
+    if (e.joven) {
+      this.edad(-e.joven);
+      this.game.audio.efecto("emoliente");
+    }
+    if (e.boost && etapaDe(this.game.state.edad) !== "anciano") {
+      this.boost = e.boost;
+      this.inv = Math.max(this.inv, e.boost);
+      this.flotante("¡Mototaxi!", "#ffd27a");
+      this.game.audio.efecto("mototaxi");
+    }
+  }
+
+  disparar(e) {
+    const fn = EVENTOS[e.evento];
+    if (!fn)
+      throw new Error(`Evento "${e.evento}" no existe en src/data/events.js`);
+    fn(this, this.game, e);
+  }
+
+  llegar() {
+    const game = this.game;
+    game.audio.efecto("meta");
+    const L = this.level;
+    const st = game.state;
+    const edad = Math.round(st.edad);
+    const tardanza = st.tiempo.toFixed(1);
+    const extra =
+      L.finales.meta === "next"
+        ? " Tu edad pasa con vos al siguiente nivel."
+        : "";
+    this.decir(
+      [
+        ...(L.textoMeta || []),
+        {
+          quien: "cuchi",
+          texto: `¡Nivel completado! ${edad} años y ${tardanza} s de tardanza.${extra}`,
+        },
+      ],
+      () => game.nivelCompletado(),
+    );
+  }
+
+  debugKeys(game) {
+    const inp = game.input;
+    if (inp.key("KeyT")) game.state.edad += 20;
+    if (inp.key("KeyK")) game.state.edad = EDAD_ANCIANO - 0.05;
+    if (inp.key("KeyB")) game.hitboxes = !game.hitboxes;
+    if (inp.key("KeyN") && !this.completado) {
+      this.completado = true;
+      this.modal = null;
+      game.nivelCompletado();
+    }
+  }
+
+  // === Bucle principal ===
+
+  update(dt, game) {
+    const st = game.state;
+    const L = this.level;
+    this.t += dt;
+
+    for (const f of this.floaters) f.t += dt;
+    this.floaters = this.floaters.filter((f) => f.t < 1.2);
+
+    if (game.debug) this.debugKeys(game);
+    if (this.over || game.scene !== this) return;
+
+    // Pausa: ESC / P, o sola al perder el foco
+    if (this.pausa) {
+      this.pausa.update(dt, game);
+      return;
+    }
+    const perdioFoco = game.input.consumirBlur();
+    if (game.input.key("Escape") || game.input.key("KeyP") || perdioFoco) {
+      this.pausar(game);
+      return;
+    }
+
+    // Temporizadores de combate: siguen corriendo aunque haya un diálogo abierto
+    // (si no, el parpadeo de invulnerabilidad se queda pegado durante toda la conversación).
+    this.stun = Math.max(0, this.stun - dt);
+    this.inv = Math.max(0, this.inv - dt);
+    this.boost = Math.max(0, this.boost - dt);
+    this.shake = Math.max(0, this.shake - dt);
+
+    if (this.modal) {
+      const m = this.modal;
+      m.update(dt, game, this);
+      if (game.scene !== this) return;
+      if (m.done && this.modal === m) this.modal = null;
+      // al llegar a la meta la cuenta de anciano se congela (pantalla de nivel completado)
+      if (!this.completado && this.contarAnciano(dt)) return;
+      return;
+    }
+
+    // Se hizo anciano: pierde el aliento, corre más lento y ya no puede correr (sin mototaxi)
+    const esAnciano = st.edad >= EDAD_ANCIANO;
+
+    // Modo correr: más rápido, gasta aliento y envejece más (la prisa también cobra)
+    const quiere =
+      game.input.correr && !esAnciano && this.stun <= 0 && this.boost <= 0;
+    this.corriendo = quiere && !this.agotado && this.aliento > 0;
+    if (this.corriendo) {
+      this.aliento = Math.max(0, this.aliento - ALIENTO_GASTO * dt);
+      this.esperaAliento = ALIENTO_ESPERA;
+      if (this.aliento <= 0) {
+        this.agotado = true;
+        this.esperaAliento = ALIENTO_ESPERA_AGOTADO;
+        this.flotante("¡Sin aliento!", "#ff9a6b");
+        this.edad(EDAD_SIN_ALIENTO);
+        game.audio.efecto("sin_aliento");
+      }
+    } else if (this.esperaAliento > 0) {
+      this.esperaAliento = Math.max(0, this.esperaAliento - dt);
+    } else {
+      this.aliento = Math.min(1, this.aliento + ALIENTO_RECARGA * dt);
+      if (this.agotado && this.aliento >= ALIENTO_MINIMO) this.agotado = false;
+    }
+
+    // El reloj de tardanza corre hacia ARRIBA
+    st.tiempo += dt;
+    // Y Cuchi envejece a razón del nivel
+    st.edad +=
+      (L.envejecimiento || 0.4) * (this.corriendo ? VEJEZ_CORRER : 1) * dt;
+
+    if (this.contarAnciano(dt)) return;
+
+    this.speed =
+      L.velocidad *
+      (this.boost > 0 ? 1.6 : 1) *
+      (this.stun > 0 ? 0.4 : 1) *
+      (this.corriendo ? VEL_CORRER : 1) *
+      (esAnciano ? VELOCIDAD_ANCIANO : 1);
+    this.dist += this.speed * dt;
+    const estabaEnSuelo = this.player.enSuelo;
+    this.player.update(dt, game.input, this.stun > 0);
+    if (estabaEnSuelo && !this.player.enSuelo) game.audio.efecto("salto");
+
+    // Persecución del Zorro: él corre más y gana terreno solo
+    if (L.persecucion) {
+      const P = L.persecucion;
+      const neta = P.recupera - (P.avance || 0); // negativa = te va alcanzando
+      // corriendo le sacas ventaja al Zorro
+      const fuga = this.corriendo ? L.velocidad * (VEL_CORRER - 1) * 0.5 : 0;
+      this.gap = Math.min(P.gapMax, this.gap + (neta + fuga) * dt);
+      if (this.stun > 0) this.gap -= P.cae * dt;
+      if (this.gap <= 0) {
+        this.gap = 0;
+        this.fallar(L.finales.atrapado || L.finales.sinTiempo);
+        return;
+      }
+    }
+
+    // Entidades
+    const pr = this.player.rect;
+    for (const e of this.entities) {
+      if (e.gone) continue;
+
+      if (e.kind === "evento") {
+        if (!e.done && e.x - this.dist <= 30) {
+          e.done = true;
+          this.disparar(e);
+          if (this.modal) break;
+        }
+        continue;
+      }
+
+      const r = this.rectDe(e);
+      if (r.x > W + 100) break; // ordenadas por x: el resto está más lejos
+      if (r.x + r.w < -100) {
+        e.gone = true;
+        continue;
+      }
+      if (e.hit) continue;
+      if (solapa(pr, r)) {
+        if (e.kind === "pickup") this.recoger(e);
+        else if (this.inv <= 0) this.golpe(e);
+      }
+    }
+
+    // Meta
+    if (this.dist >= L.longitud && !this.completado) {
+      this.completado = true;
+      this.llegar();
+    }
+  }
+
+  draw(ctx, game) {
+    const L = this.level;
+    ctx.save();
+    if (this.shake > 0)
+      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+
+    this.bg.draw(ctx, this.dist, this.t);
+
+    // Meta
+    const mx = L.longitud - this.dist + PX;
+    if (mx < W + 300) {
+      drawSprite(
+        ctx,
+        game.assets,
+        L.meta.sprite,
+        mx,
+        GROUND - L.meta.h,
+        L.meta.w,
+        L.meta.h,
+        this.t,
+      );
+      ctx.fillStyle = "#f2c75c";
+      ctx.font = `bold 20px ${FUENTE}`;
+      ctx.textAlign = "center";
+      ctx.fillText(L.meta.etiqueta, mx + L.meta.w / 2, GROUND - L.meta.h - 10);
+      ctx.textAlign = "left";
+    }
+
+    // Entidades
+    for (const e of this.entities) {
+      if (e.gone) continue;
+      const r = this.rectDe(e);
+      if (r.x > W + 50) break;
+      if (r.x + r.w < -50) continue;
+      ctx.globalAlpha = e.hit ? 0.35 : 1;
+      drawSprite(ctx, game.assets, e.sprite, r.x, r.y, r.w, r.h, this.t);
+      ctx.globalAlpha = 1;
+      if (game.hitboxes) {
+        ctx.strokeStyle = "#00ff88";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+      }
+    }
+
+    // Zorro: siempre visible, más cerca de Cuchi mientras menor es el gap
+    if (L.persecucion) {
+      const frac = Math.max(0, Math.min(1, this.gap / L.persecucion.gapMax));
+      const zx = PX - 18 - 90 - frac * 110;
+      drawSprite(ctx, game.assets, "zorro", zx, GROUND - 62, 90, 62, this.t);
+    }
+
+    // Mototaxi bajo Cuchi
+    if (this.boost > 0)
+      drawSprite(
+        ctx,
+        game.assets,
+        "mototaxi",
+        PX - 48,
+        GROUND - 66,
+        96,
+        66,
+        this.t,
+      );
+
+    // Líneas de velocidad detrás de Cuchi cuando corre
+    if (this.corriendo) {
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const ly = this.player.y - 18 - i * 18;
+        const lx = PX - 40 - ((this.t * 600 + i * 37) % 30);
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx - 26, ly);
+        ctx.stroke();
+      }
+    }
+
+    this.player.draw(
+      ctx,
+      game.assets,
+      this.t,
+      this.stun > 0,
+      this.inv,
+      game.state.edad,
+    );
+
+    if (game.hitboxes) {
+      const pr = this.player.rect;
+      ctx.strokeStyle = "#ffee00";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pr.x, pr.y, pr.w, pr.h);
+    }
+
+    ctx.restore();
+
+    dibujarHUD(ctx, game, this);
+    if (this.modal) this.modal.draw(ctx, game, this);
+    if (this.pausa) this.pausa.draw(ctx, game, this);
+  }
+}

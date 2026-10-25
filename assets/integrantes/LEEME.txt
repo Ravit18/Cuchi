@@ -1,0 +1,3 @@
+Fotos de los integrantes (pantalla "Equipo").
+Nombres: integrante1.png ... integrante5.png (o cambia la ruta "foto" en src/data/integrantes.js).
+Idealmente cuadradas (ej. 256x256); se recortan en circulo.

@@ -1,0 +1,11 @@
+{
+  "name": "cuchi-gamejam",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cuchi: Corre, Cuchi, corre. Runner 2D en vanilla JS para la GameJam.",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node tools/smoke-test.mjs"
+  }
+}
