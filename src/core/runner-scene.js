@@ -643,7 +643,8 @@ export class RunnerScene {
       drawSprite(
         ctx,
         game.assets,
-        spriteSegunEstado(e.sprite, game.state), // -> solo para el perro
+        // el perro cambia según la Rata; el mototaxi de la pista va vacío (Cuchi aparece al subir)
+        e.sprite === "mototaxi" ? "mototaxi" : spriteSegunEstado(e.sprite, game.state),
         a ? r.x + a.ox : r.x,
         a ? r.y + a.oy : r.y,
         a ? a.w : r.w,

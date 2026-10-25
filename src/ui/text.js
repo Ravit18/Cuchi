@@ -17,6 +17,19 @@ export function envolver(ctx, texto, anchoMax) {
   return lineas;
 }
 
+// Camino de un rectángulo con esquinas redondeadas (después: fill / stroke)
+export function redondo(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Cuadro de texto con esquinas redondeadas (diálogos, historia, pausa, paneles...)
 export function panel(
   ctx,
   x,
@@ -25,12 +38,14 @@ export function panel(
   h,
   relleno = "rgba(12,14,30,0.97)",
   borde = "#f2c75c",
+  radio = 16,
 ) {
+  redondo(ctx, x, y, w, h, radio);
   ctx.fillStyle = relleno;
-  ctx.fillRect(x, y, w, h);
+  ctx.fill();
   ctx.strokeStyle = borde;
   ctx.lineWidth = 3;
-  ctx.strokeRect(x, y, w, h);
+  ctx.stroke();
 }
 
 export const FUENTE = '"Trebuchet MS", "Segoe UI", sans-serif';

@@ -5,7 +5,7 @@
 
 import { W, H } from "../core/constants.js";
 import { cargarRecords, guardarRecord, puestoDe, ultimoNombre, miles, MAX_RECORDS } from "../core/records.js";
-import { panel, FUENTE } from "./text.js";
+import { panel, redondo, FUENTE } from "./text.js";
 
 const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -162,10 +162,11 @@ export class PuntajeScene {
       const x = 610 + i * 100;
       const activo = i === this.cursor;
       ctx.fillStyle = activo ? "rgba(139,226,139,0.18)" : "rgba(255,255,255,0.05)";
-      ctx.fillRect(x - 36, 236, 72, 92);
+      redondo(ctx, x - 36, 236, 72, 92, 12);
+      ctx.fill();
       ctx.strokeStyle = activo ? "#8be28b" : "#4a4d63";
       ctx.lineWidth = 3;
-      ctx.strokeRect(x - 36, 236, 72, 92);
+      ctx.stroke();
       ctx.fillStyle = "#f4f1e8";
       ctx.font = `900 56px ${FUENTE}`;
       ctx.fillText(LETRAS[this.letras[i]], x, 302);

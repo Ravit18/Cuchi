@@ -12,7 +12,7 @@ import { drawSprite } from "../core/draw.js";
 import { dibujarMeta } from "../core/meta.js";
 import { ENTITIES } from "../data/entities.js";
 import { LEVELS } from "../levels/index.js";
-import { panel, FUENTE } from "./text.js";
+import { panel, redondo, FUENTE } from "./text.js";
 
 const PAGINAS = 2;
 
@@ -337,8 +337,7 @@ function fila(ctx, game, sprites, x, y, ancho, alto, t) {
 // Mini-escena animada con Cuchi: 'caminar' | 'correr' | 'saltar' | 'agachar'
 function escenita(ctx, game, x, y, w, h, t, modo) {
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
+  redondo(ctx, x, y, w, h, 10);
   ctx.clip();
   ctx.fillStyle = "#1e2242";
   ctx.fillRect(x, y, w, h);

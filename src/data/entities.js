@@ -75,7 +75,7 @@ export const ENTITIES = {
 
   // --- Eventos (personajes) ---
   cerdo: { kind: "evento", evento: "cerdo", sprite: "cerdo", w: 80, h: 120 },
-  oso: { kind: "evento", evento: "oso", sprite: "oso", w: 80, h: 92 },
+  oso: { kind: "evento", evento: "oso", sprite: "oso", w: 120, h: 138 }, // proporción del PNG (3421x3921)
   rata: { kind: "evento", evento: "rata", sprite: "rata", w: 56, h: 44 },
   perro: { kind: "evento", evento: "perro", sprite: "perro", w: 64, h: 90 },
   gallinazo: {

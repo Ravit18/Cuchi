@@ -10,7 +10,7 @@ import { Background } from "../core/background.js";
 import { drawSprite } from "../core/draw.js";
 import { dibujarMeta } from "../core/meta.js";
 import { SPRITES } from "../data/sprites.js";
-import { envolver, panel, FUENTE } from "./text.js";
+import { envolver, panel, redondo, FUENTE } from "./text.js";
 import { vozDe } from "../data/sonidos.js";
 
 const SUBE = 90; // el escenario se sube para que el cuadro de texto no tape la pista
@@ -287,7 +287,8 @@ export class HistoriaScene {
     ctx.translate(20, 18);
     ctx.rotate(-0.02);
     ctx.fillStyle = "#f2c75c";
-    ctx.fillRect(0, 0, cw, 28);
+    redondo(ctx, 0, 0, cw, 28, 10);
+    ctx.fill();
     ctx.fillStyle = "#12142a";
     ctx.textAlign = "left";
     ctx.fillText(V.cuando, 12, 19);
@@ -295,7 +296,8 @@ export class HistoriaScene {
 
     // puntitos de avance y cómo saltar (sobre una placa oscura: la luna queda detrás)
     ctx.fillStyle = "rgba(10,12,28,0.75)";
-    ctx.fillRect(W - 166, 18, 148, 50);
+    redondo(ctx, W - 166, 18, 148, 50, 12);
+    ctx.fill();
     VINETAS.forEach((_, k) => {
       ctx.fillStyle =
         k === this.i
@@ -567,7 +569,7 @@ function autoridad(ctx, game, t, h, fondo) {
 
 function emoliente(ctx, game, t, h, fondo) {
   fondo.draw(ctx, 400, t);
-  drawSprite(ctx, game.assets, "oso", 660, GROUND - 92, 80, 92, t);
+  drawSprite(ctx, game.assets, "oso", 650, GROUND - 138, 120, 138, t);
   drawSprite(ctx, game.assets, "cuchi_escolar", 400, GROUND - 70, 58, 70, t, {
     fit: "alto",
   });

@@ -3,7 +3,7 @@
 import { W, H, GROUND, EDAD_INICIAL, ETAPA_ESCOLAR, EDAD_ANCIANO } from "../core/constants.js";
 import { Background } from "../core/background.js";
 import { drawSprite } from "../core/draw.js";
-import { FUENTE } from "./text.js";
+import { FUENTE, redondo } from "./text.js";
 import { mejorRecord, miles } from "../core/records.js";
 
 // Paleta del menú: sale del fondo (cielo, edificios, ventanas, luna) y del contorno
@@ -284,12 +284,14 @@ function cinta(ctx, texto, x, y, t) {
   ctx.lineTo(w / 2 - 34, -44);
   ctx.stroke();
   ctx.fillStyle = P.noche;
-  ctx.fillRect(-w / 2, -22, w, 40);
+  redondo(ctx, -w / 2, -22, w, 40, 12);
+  ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeRect(-w / 2, -22, w, 40);
+  ctx.stroke();
   ctx.strokeStyle = "rgba(242,199,92,0.45)";
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(-w / 2 + 5, -17, w - 10, 30);
+  redondo(ctx, -w / 2 + 5, -17, w - 10, 30, 8);
+  ctx.stroke();
   // letras de neón que parpadean apenas, como las ventanas
   const luz = 0.85 + 0.15 * Math.abs(Math.sin(t * 7)) * (Math.sin(t * 0.9) > 0.92 ? 0 : 1);
   ctx.shadowColor = "rgba(255,224,138,0.9)";
@@ -318,12 +320,15 @@ function pastilla(ctx, x, y, w, h, relleno, borde) {
 // Tecla dibujada como keycap, con la paleta del menú
 function tecla(ctx, letra, x, y) {
   ctx.fillStyle = P.edificio;
-  ctx.fillRect(x, y + 4, 26, 26);
+  redondo(ctx, x, y + 4, 26, 26, 6);
+  ctx.fill();
   ctx.fillStyle = P.ventana;
-  ctx.fillRect(x, y, 26, 26);
+  redondo(ctx, x, y, 26, 26, 6);
+  ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = P.contorno;
-  ctx.strokeRect(x, y, 26, 30);
+  redondo(ctx, x, y, 26, 30, 6);
+  ctx.stroke();
   ctx.fillStyle = P.contorno;
   ctx.font = `bold 16px ${FUENTE}`;
   ctx.textAlign = "center";
