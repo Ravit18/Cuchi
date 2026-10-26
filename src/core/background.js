@@ -1,6 +1,7 @@
 import { W, H, GROUND } from "./constants.js";
 
 const TILE = 1920;
+const VIA_LOOP = 2600; // largo del tráfico de la Vía Expresa antes de repetirse
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -70,6 +71,21 @@ export class Background {
     // nubes que tapan la luna y postes con focos malogrados
     this.peligro = !!opciones.peligro;
     this.dia = !!opciones.dia; // de día: cielo gris de Lima, sin luna ni estrellas
+
+    // Vía Expresa: tráfico atracado detrás de la barrera (se arma una vez, con su propia semilla)
+    this.via = !!opciones.via;
+    if (this.via) {
+      const r3 = rng(seed + 555);
+      const tipos = ["metro", "combi", "auto", "taxi", "combi", "auto"];
+      const autos = ["#7a8aa8", "#a85a5a", "#5a8a6a", "#c8c2b0", "#3a3f5c"];
+      this.vehiculos = [];
+      for (let x = 0; x < VIA_LOOP; ) {
+        const tipo = tipos[Math.floor(r3() * tipos.length)];
+        const w = { metro: 170, combi: 118, auto: 78, taxi: 78 }[tipo];
+        this.vehiculos.push({ x, tipo, w, color: autos[Math.floor(r3() * autos.length)], fase: r3() * 6 });
+        x += w + 26 + r3() * 60;
+      }
+    }
     if (this.peligro) {
       const r2 = rng(seed + 999); // aparte, para no mover la ciudad de los otros niveles
       const pintas = ["ZRR", "B-13", "LOS ZORROS", "TE VEO", "NO PASES", "Z"];
@@ -601,6 +617,8 @@ export class Background {
       }
     }
 
+    if (this.via) this._dibujarVia(ctx, dist, t);
+
     if (this.peligro) {
       // smog rojizo pegado al suelo
       const smog = ctx.createLinearGradient(0, GROUND - 200, 0, GROUND);
@@ -620,7 +638,239 @@ export class Background {
     for (let x = off2; x < W; x += 180) ctx.fillRect(x, GROUND + 58, 90, 6);
 
     if (this.peligro) this._dibujarPostes(ctx, dist, t);
+    if (this.via) this._dibujarPuentes(ctx, dist, t);
 
     if (this.colegioHasta > 0 && finColegio > 0) this._dibujarColegio(ctx, dist, t);
+  }
+
+  // ---------------- Vía Expresa ----------------
+  // Muro de contención con avisos, el tráfico atracado y la barrera de concreto (en ese orden de atrás
+  // hacia adelante). Los puentes peatonales se dibujan aparte, después del suelo.
+  _dibujarVia(ctx, dist, t) {
+    const muroTop = GROUND - 178,
+      muroBase = GROUND - 48;
+
+    // muro de contención (parallax intermedio)
+    const om = dist * 0.55;
+    ctx.fillStyle = "#454c6c";
+    ctx.fillRect(0, muroTop, W, muroBase - muroTop);
+    ctx.fillStyle = "#565e80"; // remate de arriba
+    ctx.fillRect(0, muroTop, W, 9);
+    ctx.fillStyle = "rgba(0,0,0,0.18)"; // juntas entre paños
+    for (let x = -(om % 120); x < W; x += 120) ctx.fillRect(x, muroTop + 9, 3, muroBase - muroTop - 9);
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    ctx.fillRect(0, muroTop + 60, W, 2);
+    // baranda arriba del muro
+    ctx.fillStyle = "#8e94ae";
+    ctx.fillRect(0, muroTop - 16, W, 3);
+    for (let x = -(om % 34); x < W; x += 34) ctx.fillRect(x, muroTop - 16, 3, 16);
+
+    // avisos y pintas en el muro
+    const AVISOS = [
+      ["INKA CUY", "la bebida oficial del cuy", "#f2c75c", "#3a1d0a"],
+      ["CHIFA EL DRAGÓN", "¡pida su arroz chaufa!", "#c8283c", "#fff6e0"],
+      ["CUCHI 2030", "vote por el cuy", "#2f7a5a", "#f4f1e8"],
+      ["CLASES DE CUMBIA", "llame ya: 999-CUMBIA", "#6a3fa0", "#ffe08a"],
+      ["SE VENDE TERRENO", "con vista a la Vía Expresa", "#e8e2d0", "#2a2e3a"],
+    ];
+    const paso = 520;
+    const i0 = Math.floor((om - 200) / paso);
+    for (let i = i0; i * paso - om < W + 200; i++) {
+      const x = i * paso - om + 120;
+      const [titulo, sub, fondo, letra] = AVISOS[((i % AVISOS.length) + AVISOS.length) % AVISOS.length];
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(x + 4, muroTop + 26, 190, 64);
+      ctx.fillStyle = fondo;
+      ctx.fillRect(x, muroTop + 22, 190, 64);
+      ctx.strokeStyle = "#14182e";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, muroTop + 22, 190, 64);
+      ctx.fillStyle = letra;
+      ctx.textAlign = "center";
+      ctx.font = 'bold 18px "Trebuchet MS", sans-serif';
+      ctx.fillText(titulo, x + 95, muroTop + 50);
+      ctx.font = '12px "Trebuchet MS", sans-serif';
+      ctx.fillText(sub, x + 95, muroTop + 70);
+      // una pinta entre aviso y aviso
+      if (i % 2 === 0) {
+        ctx.save();
+        ctx.translate(x + 300, muroTop + 70);
+        ctx.rotate(-0.06);
+        ctx.font = '900 italic 20px "Trebuchet MS", sans-serif';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#14182e";
+        ctx.strokeText("CUCHI ESTUVO AQUÍ", 0, 0);
+        ctx.fillStyle = "#6fc3e8";
+        ctx.fillText("CUCHI ESTUVO AQUÍ", 0, 0);
+        ctx.restore();
+      }
+    }
+    ctx.textAlign = "left";
+
+    // carril de tráfico atracado (avanza poquito, a su ritmo)
+    ctx.fillStyle = "#23262f";
+    ctx.fillRect(0, muroBase, W, GROUND - muroBase);
+    const ov = dist * 0.8;
+    for (const v of this.vehiculos) {
+      const avance = t * 14; // el tráfico apenas se mueve
+      const x = ((((v.x + avance - ov) % VIA_LOOP) + VIA_LOOP) % VIA_LOOP) - 220;
+      if (x > W + 20 || x + v.w < -20) continue;
+      this._vehiculo(ctx, v, x, GROUND - 14, t);
+    }
+
+    // barrera de concreto entre el tráfico y la vereda de Cuchi
+    ctx.fillStyle = "#7c8296";
+    ctx.fillRect(0, GROUND - 16, W, 16);
+    ctx.fillStyle = "#9aa0b6";
+    ctx.fillRect(0, GROUND - 16, W, 4);
+    ctx.fillStyle = "#f2c75c"; // ojos de gato
+    for (let x = -(dist % 90); x < W; x += 90) ctx.fillRect(x + 40, GROUND - 9, 8, 4);
+  }
+
+  // Un vehículo del tráfico, con faros, luces de freno y algún bocinazo
+  _vehiculo(ctx, v, x, piso, t) {
+    const alto = { metro: 56, combi: 46, auto: 30, taxi: 30 }[v.tipo];
+    const y = piso - alto;
+    const cuerpo = { metro: "#c8283c", combi: "#e8e2d0", taxi: "#f2c75c" }[v.tipo] || v.color;
+    const chico = v.tipo === "auto" || v.tipo === "taxi";
+    ctx.fillStyle = "#14111c"; // ruedas
+    ctx.beginPath();
+    ctx.arc(x + v.w * 0.2, piso, 9, 0, Math.PI * 2);
+    ctx.arc(x + v.w * 0.8, piso, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = cuerpo;
+    ctx.beginPath();
+    if (chico) {
+      // auto: cabina más chica arriba
+      ctx.moveTo(x, piso - 4);
+      ctx.lineTo(x, y + 14);
+      ctx.lineTo(x + v.w * 0.22, y + 12);
+      ctx.lineTo(x + v.w * 0.32, y);
+      ctx.lineTo(x + v.w * 0.72, y);
+      ctx.lineTo(x + v.w * 0.84, y + 12);
+      ctx.lineTo(x + v.w, y + 14);
+      ctx.lineTo(x + v.w, piso - 4);
+    } else {
+      ctx.moveTo(x, piso - 4);
+      ctx.lineTo(x, y + 4);
+      ctx.quadraticCurveTo(x, y, x + 6, y);
+      ctx.lineTo(x + v.w - 10, y);
+      ctx.quadraticCurveTo(x + v.w, y + 2, x + v.w, y + 16);
+      ctx.lineTo(x + v.w, piso - 4);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#14182e";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // ventanas (algunas con luz adentro)
+    ctx.fillStyle = "#2a2e3a";
+    if (chico) {
+      ctx.fillRect(x + v.w * 0.34, y + 3, v.w * 0.16, 9);
+      ctx.fillRect(x + v.w * 0.53, y + 3, v.w * 0.16, 9);
+      if (v.tipo === "taxi") {
+        ctx.fillStyle = "#14182e";
+        ctx.font = 'bold 8px "Trebuchet MS", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText("TAXI", x + v.w / 2, y + 22);
+      }
+    } else {
+      const n = Math.floor((v.w - 30) / 24);
+      for (let k = 0; k < n; k++) {
+        ctx.fillStyle = (k + Math.floor(v.fase)) % 3 === 0 ? "#ffd27a" : "#2a2e3a";
+        ctx.fillRect(x + 10 + k * 24, y + 7, 18, 14);
+      }
+      if (v.tipo === "metro") {
+        ctx.fillStyle = "#f4f1e8";
+        ctx.fillRect(x, y + 28, v.w, 6);
+        ctx.fillStyle = "#14182e";
+        ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText("M", x + v.w - 22, y + 46);
+      } else {
+        ctx.fillStyle = "#c8283c";
+        ctx.fillRect(x, y + 27, v.w, 4);
+        ctx.fillStyle = "#2a5a8a";
+        ctx.fillRect(x, y + 31, v.w, 3);
+        ctx.fillStyle = "#f2c75c"; // letrero de ruta
+        ctx.fillRect(x + 14, y - 8, v.w - 40, 8);
+      }
+    }
+    ctx.textAlign = "left";
+
+    // faros (adelante, a la derecha) y luces de freno que prenden y apagan con el "avanza-para"
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255,230,150,0.55)";
+    ctx.beginPath();
+    ctx.ellipse(x + v.w + 10, piso - 12, 16, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const freno = Math.sin(t * 1.3 + v.fase) > -0.2;
+    ctx.fillStyle = freno ? "rgba(255,40,40,0.8)" : "rgba(120,20,20,0.6)";
+    ctx.fillRect(x - 2, piso - 16, 5, 6);
+    ctx.restore();
+
+    // bocinazo de vez en cuando
+    const b = (t * 0.35 + v.fase) % 4;
+    if (b < 0.6) {
+      ctx.save();
+      ctx.translate(x + v.w / 2, y - 14);
+      ctx.rotate(-0.12);
+      ctx.fillStyle = `rgba(255,107,107,${1 - b / 0.6})`;
+      ctx.font = '900 italic 15px "Trebuchet MS", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText("¡PIII!", 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // Puentes peatonales que cruzan la vía (van al ritmo de Cuchi), con gente y letreros azules
+  _dibujarPuentes(ctx, dist, t) {
+    const SEP = 1700,
+      ancho = 340;
+    const LETREROS = ["Salida Av. Grau ↗", "Javier Prado 2 km", "Plaza Grau ←", "Salida en 500 m ↗"];
+    const desde = Math.floor((dist - ancho - 1300) / SEP);
+    for (let i = desde; i * SEP + 900 - dist < W + 100; i++) {
+      const x = i * SEP + 900 - dist;
+      if (x + ancho < -40) continue;
+      const tablero = 112;
+      // columnas: bajan hasta detrás de la barrera
+      ctx.fillStyle = "#3d4462";
+      ctx.fillRect(x + 26, tablero + 26, 22, GROUND - 16 - tablero - 26);
+      ctx.fillRect(x + ancho - 48, tablero + 26, 22, GROUND - 16 - tablero - 26);
+      // tablero con baranda
+      ctx.fillStyle = "#5d6585";
+      ctx.fillRect(x, tablero, ancho, 26);
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.fillRect(x, tablero + 20, ancho, 6);
+      ctx.fillStyle = "#8e94ae";
+      ctx.fillRect(x, tablero - 18, ancho, 3);
+      for (let k = 0; k <= ancho; k += 20) ctx.fillRect(x + k, tablero - 18, 2, 18);
+      // gente cruzando el puente
+      for (let k = 0; k < 3; k++) {
+        const px = x + ((t * (18 + k * 7) + k * 110 + Math.abs(i) * 37) % (ancho - 30)) + 15;
+        ctx.fillStyle = "#1b1f36";
+        ctx.beginPath();
+        ctx.arc(px, tablero - 22, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(px - 3, tablero - 18, 6, 12);
+      }
+      // letrero azul colgado
+      const lx = x + ancho / 2 - 90;
+      ctx.fillStyle = "#14182e";
+      ctx.fillRect(lx + 30, tablero + 26, 3, 10);
+      ctx.fillRect(lx + 147, tablero + 26, 3, 10);
+      ctx.fillStyle = "#1f5fa8";
+      ctx.fillRect(lx, tablero + 36, 180, 38);
+      ctx.strokeStyle = "#f4f1e8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lx + 4, tablero + 40, 172, 30);
+      ctx.fillStyle = "#f4f1e8";
+      ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(LETREROS[((i % LETREROS.length) + LETREROS.length) % LETREROS.length], lx + 90, tablero + 61);
+      ctx.textAlign = "left";
+    }
   }
 }

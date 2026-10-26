@@ -5,6 +5,8 @@
 import { W, H } from "../core/constants.js";
 import { drawSprite } from "../core/draw.js";
 import { ENDINGS } from "../data/endings.js";
+import { verFinal } from "../core/logros.js";
+import { ETAPA_ESCOLAR } from "../core/constants.js";
 import { envolver, FUENTE } from "./text.js";
 
 export class EndingScene {
@@ -14,6 +16,12 @@ export class EndingScene {
     if (!this.final)
       throw new Error(`Final "${this.id}" no existe en src/data/endings.js`);
     this.t = 0;
+    // galería de finales y logros que se ganan al llegar a casa
+    if (verFinal(this.id) >= Object.keys(ENDINGS).length) game.logro("coleccionista");
+    if (this.id === "victoria") {
+      if (!game.state.pagoCoima) game.logro("ciudadano");
+      if (game.state.edad < ETAPA_ESCOLAR) game.logro("juventud");
+    }
   }
 
   update(dt, game) {
@@ -50,7 +58,7 @@ export class EndingScene {
     drawSprite(
       ctx,
       game.assets,
-      "fin_" + this.id,
+      this.final.ilustracion || "fin_" + this.id,
       W / 2 - 130,
       110,
       260,

@@ -188,10 +188,11 @@ export class InstruccionesScene {
     panel(ctx, 30, 66, 900, 138, "rgba(255,255,255,0.03)", "#3a4270");
     titulo(ctx, "METAS: llega a cada una para pasar de nivel", 48, 92);
     // Caja fija: una imagen ancha (como el bus) no invade el texto del siguiente nivel
-    const CAJA_W = 120,
-      CAJA_H = 84;
+    // (4 niveles: columnas de 222 px)
+    const CAJA_W = 82,
+      CAJA_H = 80;
     LEVELS.forEach((L, i) => {
-      const x = 52 + i * 296;
+      const x = 44 + i * 222;
       const k = Math.min(CAJA_W / L.meta.w, CAJA_H / L.meta.h);
       const w = L.meta.w * k,
         h = L.meta.h * k;
@@ -205,16 +206,16 @@ export class InstruccionesScene {
         h,
         t,
       );
-      const tx = x + CAJA_W + 12;
+      const tx = x + CAJA_W + 8;
       ctx.textAlign = "left";
       ctx.fillStyle = "#f2c75c";
-      ctx.font = `bold 15px ${FUENTE}`;
+      ctx.font = `bold 14px ${FUENTE}`;
       ctx.fillText(`Nivel ${L.num}`, tx, 132);
       ctx.fillStyle = "#f4f1e8";
-      ctx.font = `14px ${FUENTE}`;
-      ctx.fillText(L.nombre, tx, 152);
+      ctx.font = `12px ${FUENTE}`;
+      ctx.fillText(L.nombre, tx, 150);
       ctx.fillStyle = "#c9c6bb";
-      ctx.fillText(`Meta: ${L.meta.etiqueta}`, tx, 172);
+      ctx.fillText(`Meta: ${L.meta.etiqueta}`, tx, 168);
     });
 
     // Ayudas

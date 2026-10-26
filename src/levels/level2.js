@@ -1,9 +1,10 @@
-// NIVEL 2: El callejón del Zorro.
+// NIVEL 3: El callejón del Zorro.
 // Escapar del asaltante y evitar que el Gallinazo (policía) te detenga.
 
 export const level2 = {
-  num: 2,
+  num: 3,
   id: "level2",
+  semilla: 27, // mismo fondo que cuando era el nivel 2
   nombre: "El callejón del Zorro",
   objetivo: "Escapa del asaltante y no dejes que el Gallinazo te detenga",
 
@@ -36,7 +37,7 @@ export const level2 = {
     {
       quien: "cuchi",
       texto:
-        "Subí al bus... pero me bajé en el callejón equivocado. Qué silencio tan sospechoso.",
+        "Salí de la Vía Expresa por la escalera equivocada... y terminé en un callejón. Qué silencio tan sospechoso.",
     },
     {
       quien: "zorro",

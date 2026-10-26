@@ -2,6 +2,7 @@
 
 import {
   W,
+  H,
   GROUND,
   PX,
   EDAD_ANCIANO,
@@ -29,7 +30,7 @@ import { Dialog } from "../ui/dialog.js";
 import { Mash } from "../ui/mash.js";
 import { Pausa } from "../ui/pausa.js";
 import { dibujarHUD } from "../ui/hud.js";
-import { FUENTE } from "../ui/text.js";
+import { FUENTE, panel } from "../ui/text.js";
 
 function solapa(a, b) {
   return (
@@ -46,6 +47,7 @@ export class RunnerScene {
       {
         colegioHasta: level.colegioHasta || 0,
         peligro: level.peligro || false,
+        via: level.via || false,
       },
     );
   }
@@ -89,6 +91,10 @@ export class RunnerScene {
     this.emolientes = 0;
     this.record = L.infinito ? mejorRecord() : null;
 
+    this.golpes = 0; // choques en este nivel (logro "Intocable")
+    this.particulas = []; // polvo, estrellitas y brillos
+    this.semillaFx = 12345;
+    this.flash = 0; // destello rojo al chocar
     this.stun = 0;
     this.inv = 0;
     this.boost = 0;
@@ -135,6 +141,35 @@ export class RunnerScene {
     this.entities = this.entities
       .filter((e) => e.x > this.dist - 600)
       .sort((a, b) => a.x - b.x);
+  }
+
+  // Cartel de entrada: "NIVEL 2 · La Vía Expresa" durante los primeros segundos
+  cartelNivel(ctx) {
+    const DUR = 2.8;
+    if (this.t > DUR) return;
+    const L = this.level;
+    const entra = Math.min(1, this.t / 0.35),
+      sale = Math.min(1, (DUR - this.t) / 0.4);
+    const k = Math.min(entra, sale);
+    const w = 440,
+      h = 96;
+    const x = W / 2 - w / 2,
+      y = 318 + (1 - k) * 30;
+    ctx.save();
+    ctx.globalAlpha = k;
+    panel(ctx, x, y, w, h, "rgba(12,14,30,0.94)", "#f2c75c", 18);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f2c75c";
+    ctx.font = `bold 14px ${FUENTE}`;
+    ctx.fillText(`NIVEL ${L.num} DE 4`, W / 2, y + 26);
+    ctx.fillStyle = "#f4f1e8";
+    ctx.font = `900 30px ${FUENTE}`;
+    ctx.fillText(L.nombre, W / 2, y + 60);
+    ctx.fillStyle = "#c9c6bb";
+    ctx.font = `italic 14px ${FUENTE}`;
+    ctx.fillText(L.objetivo, W / 2, y + 83);
+    ctx.restore();
+    ctx.textAlign = "left";
   }
 
   // Reflejos de un charco: brillo que respira, una onda que se abre y un destello que lo cruza
@@ -249,11 +284,12 @@ export class RunnerScene {
     siguiente(0);
   }
 
-  elegir({ quien, texto, opciones }, alResponder) {
+  elegir({ quien, texto, opciones, nombre }, alResponder) {
     this.modal = new Dialog({
       quien,
       texto,
       opciones,
+      nombre,
       alTerminar: alResponder,
     });
   }
@@ -281,6 +317,7 @@ export class RunnerScene {
     this.inv = Math.max(this.inv, 1.0);
     this.game.state.atajos++;
     this.flotante("¡Atajo!", "#8be28b");
+    this.game.logro("atajero");
     this.game.audio.efecto("atajo");
   }
 
@@ -298,6 +335,7 @@ export class RunnerScene {
     if (this.over) return;
     this.over = true;
     if (this.level.infinito) {
+      if (this.metros >= 3000) this.game.logro("metropolitano");
       this.game.goTo("puntaje", {
         puntos: Math.floor(this.puntos),
         metros: Math.floor(this.metros),
@@ -338,8 +376,37 @@ export class RunnerScene {
     return { x, y, w: e.w, h: e.h };
   }
 
+  // Un emoliente más en la partida (del suelo o del Oso)
+  contarEmoliente() {
+    const st = this.game.state;
+    st.emolientes = (st.emolientes || 0) + 1;
+    if (st.emolientes >= 3) this.game.logro("emolientero");
+  }
+
+  // Partículas: n puntitos desde (x, y) con un color; `arriba` las lanza hacia arriba
+  // (usa su propio azar: lo visual no debe cambiar el azar del juego)
+  soltar(x, y, n, color, fuerza = 120, arriba = true) {
+    const azar = () => (this.semillaFx = (this.semillaFx * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < n; i++) {
+      const a = arriba ? -Math.PI * (0.15 + 0.7 * azar()) : azar() * Math.PI * 2;
+      const v = fuerza * (0.4 + 0.6 * azar());
+      this.particulas.push({
+        x,
+        y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        r: 2 + azar() * 3,
+        color,
+        vida: 0.5 + azar() * 0.3,
+      });
+    }
+  }
+
   golpe(e) {
     this.game.audio.efecto("golpe");
+    this.golpes++;
+    this.flash = 0.25;
+    this.soltar(PX + 20, this.player.y - 40, 12, "#ffe08a", 220, false);
     const L = this.level;
     e.hit = true;
     const penal = e.penal ?? 4;
@@ -362,6 +429,7 @@ export class RunnerScene {
     e.gone = true;
     if (e.joven) {
       this.edad(-e.joven, true);
+      this.contarEmoliente();
       this.game.audio.efecto("emoliente");
       const P = this.level.puntaje;
       if (P) {
@@ -380,6 +448,7 @@ export class RunnerScene {
       this.boost = e.boost;
       this.inv = Math.max(this.inv, e.boost);
       this.flotante("¡Mototaxi!", "#ffd27a");
+      this.game.logro("mototaxista");
       this.game.audio.efecto("mototaxi");
     }
   }
@@ -393,6 +462,7 @@ export class RunnerScene {
 
   llegar() {
     const game = this.game;
+    if (this.golpes === 0) game.logro("intocable");
     game.audio.efecto("meta");
     const L = this.level;
     const st = game.state;
@@ -434,6 +504,14 @@ export class RunnerScene {
     this.t += dt;
 
     for (const f of this.floaters) f.t += dt;
+    for (const q of this.particulas) {
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vy += 420 * dt;
+      q.vida -= dt;
+    }
+    this.particulas = this.particulas.filter((q) => q.vida > 0);
+    this.flash = Math.max(0, this.flash - dt);
     this.floaters = this.floaters.filter((f) => f.t < 1.2);
 
     if (game.debug) this.debugKeys(game);
@@ -507,6 +585,10 @@ export class RunnerScene {
     const etapa = etapaDe(st.edad);
     if (etapa !== this.etapaPrev) {
       if (etapa !== "anciano") game.audio.efecto("etapa"); // el anciano tiene su propia alarma
+      // "¡puf!": brillos alrededor de Cuchi y un aviso de su nueva etapa
+      this.soltar(PX, this.player.y - 45, 26, "#ffe08a", 260, false);
+      const aviso = { escolar: "¡Otra vez niño!", trabajador: "¡Ya eres adulto!", anciano: "¡Te volviste viejo!" };
+      this.floaters.push({ texto: aviso[etapa], color: "#ffe08a", t: 0, x: PX + 30, y: GROUND - 150 });
       this.etapaPrev = etapa;
     }
     const objetivo = VELOCIDAD_ETAPA[etapa];
@@ -526,8 +608,14 @@ export class RunnerScene {
     const estabaEnSuelo = this.player.enSuelo;
     const estabaAgachado = this.player.agachado;
     this.player.update(dt, game.input, this.stun > 0);
-    if (estabaEnSuelo && !this.player.enSuelo) game.audio.efecto("salto");
-    if (!estabaEnSuelo && this.player.enSuelo) game.audio.efecto("aterrizar");
+    if (estabaEnSuelo && !this.player.enSuelo) {
+      game.audio.efecto("salto");
+      this.soltar(PX, GROUND, 6, "rgba(220,215,200,0.8)", 90);
+    }
+    if (!estabaEnSuelo && this.player.enSuelo) {
+      game.audio.efecto("aterrizar");
+      this.soltar(PX, GROUND, 8, "rgba(220,215,200,0.8)", 110);
+    }
     if (!estabaAgachado && this.player.agachado) game.audio.efecto("agachar");
 
     // Persecución del Zorro: él corre más y gana terreno solo
@@ -725,11 +813,26 @@ export class RunnerScene {
     const cercaZorro = L.persecucion
       ? 1 - Math.max(0, Math.min(1, this.gap / L.persecucion.gapMax))
       : 0;
+    for (const q of this.particulas) {
+      ctx.globalAlpha = Math.min(1, q.vida * 2);
+      ctx.fillStyle = q.color;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     this.bg.encima(ctx, this.t, cercaZorro);
 
     ctx.restore();
 
+    if (this.flash > 0) {
+      ctx.fillStyle = `rgba(255,60,60,${this.flash * 0.9})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
     dibujarHUD(ctx, game, this);
+    if (!L.infinito) this.cartelNivel(ctx);
     if (this.modal) this.modal.draw(ctx, game, this);
     if (this.pausa) this.pausa.draw(ctx, game, this);
   }

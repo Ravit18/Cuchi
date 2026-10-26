@@ -48,6 +48,7 @@ export const level1 = {
   // fijos: personajes y ayudas
   spawns: [
     { x: 525, tipo: "cerdo" },
+    { x: 3300, tipo: "vendedora" }, // Doña Alpaca, a la salida del colegio
     { x: 4050, tipo: "emoliente" },
     { x: 6450, tipo: "oso" },
     { x: 8200, tipo: "emoliente", elev: 80 },

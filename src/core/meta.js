@@ -359,7 +359,105 @@ function dibujarCasa(ctx, t) {
   ctx.textAlign = "left";
 }
 
+// Medidas de diseño de la escalera
+const EW = 260,
+  EH = 230;
+
+// Escalera de salida de la Vía Expresa: tramo de concreto que sube hacia la calle, baranda,
+// foco y el letrero azul de "SALIDA".
+function dibujarEscalera(ctx, t) {
+  const suelo = EH;
+  const concreto = "#7c8296",
+    oscuro = "#5d6378",
+    borde = "#14182e";
+
+  // luz del foco sobre los escalones
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const luz = ctx.createRadialGradient(200, 40, 10, 200, 40, 170);
+  if (luz) {
+    luz.addColorStop(0, `rgba(255,214,140,${0.3 + Math.sin(t * 2) * 0.02})`);
+    luz.addColorStop(1, "rgba(255,200,120,0)");
+    ctx.fillStyle = luz;
+    ctx.fillRect(0, 0, EW, EH);
+  }
+  ctx.restore();
+
+  // muro lateral de la escalera (triángulo) y los escalones
+  const pasos = 9,
+    pw = 20,
+    ph = 18;
+  const x0 = 30;
+  ctx.fillStyle = oscuro;
+  ctx.beginPath();
+  ctx.moveTo(x0, suelo);
+  ctx.lineTo(x0 + pasos * pw, suelo - pasos * ph);
+  ctx.lineTo(EW - 10, suelo - pasos * ph);
+  ctx.lineTo(EW - 10, suelo);
+  ctx.closePath();
+  ctx.fill();
+  for (let k = 0; k < pasos; k++) {
+    const x = x0 + k * pw,
+      y = suelo - (k + 1) * ph;
+    ctx.fillStyle = concreto;
+    ctx.fillRect(x, y, EW - 10 - x, ph);
+    ctx.fillStyle = "#9aa0b6"; // canto del escalón
+    ctx.fillRect(x, y, EW - 10 - x, 3);
+    ctx.strokeStyle = borde;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, EW - 10 - x, ph);
+  }
+  // descanso de arriba
+  ctx.fillStyle = concreto;
+  ctx.fillRect(x0 + pasos * pw, suelo - pasos * ph - 8, EW - 10 - (x0 + pasos * pw), 8);
+
+  // baranda
+  ctx.strokeStyle = "#b8b4c8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x0 - 4, suelo - 34);
+  ctx.lineTo(x0 + pasos * pw - 4, suelo - pasos * ph - 34);
+  ctx.lineTo(EW - 14, suelo - pasos * ph - 34);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let k = 0; k <= pasos; k += 3) {
+    const x = x0 + k * pw - 4;
+    ctx.beginPath();
+    ctx.moveTo(x, suelo - k * ph - 34);
+    ctx.lineTo(x, suelo - k * ph);
+    ctx.stroke();
+  }
+
+  // poste con foco
+  ctx.fillStyle = borde;
+  ctx.fillRect(EW - 30, 18, 5, suelo - pasos * ph - 26);
+  ctx.fillRect(EW - 48, 18, 22, 4);
+  ctx.fillStyle = "#ffe2a0";
+  ctx.beginPath();
+  ctx.arc(EW - 46, 26, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // letrero azul de salida
+  const lx = 6,
+    ly = 30;
+  ctx.fillStyle = borde;
+  ctx.fillRect(lx + 52, ly + 46, 4, suelo - ly - 46 - 4);
+  ctx.fillStyle = "#1f5fa8";
+  ctx.fillRect(lx, ly, 112, 48);
+  ctx.strokeStyle = "#f4f1e8";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(lx + 4, ly + 4, 104, 40);
+  ctx.fillStyle = "#f4f1e8";
+  ctx.textAlign = "center";
+  ctx.font = `bold 16px ${FUENTE}`;
+  ctx.fillText("SALIDA ↗", lx + 56, ly + 24);
+  ctx.font = `bold 10px ${FUENTE}`;
+  ctx.fillText("Av. Grau", lx + 56, ly + 38);
+  ctx.textAlign = "left";
+}
+
 const DIBUJOS = {
   reja: { w: RW, h: RH, fn: dibujarReja },
   casa: { w: CW, h: CH, fn: dibujarCasa },
+  escalera: { w: EW, h: EH, fn: dibujarEscalera },
 };

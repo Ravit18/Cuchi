@@ -9,6 +9,7 @@ import { EquipoScene } from "./ui/equipo.js";
 import { LEVELS } from "./levels/index.js";
 import { infinito } from "./levels/infinito.js";
 import { PuntajeScene } from "./ui/puntaje.js";
+import { GaleriaScene } from "./ui/galeria.js";
 
 const canvas = document.getElementById("game");
 const game = new Game(canvas);
@@ -25,6 +26,7 @@ game.registrar("equipo", new EquipoScene());
 for (const nivel of LEVELS) game.registrar(nivel.id, new RunnerScene(nivel));
 game.registrar("infinito", new RunnerScene(infinito));
 game.registrar("puntaje", new PuntajeScene());
+game.registrar("galeria", new GaleriaScene());
 game.registrar("ending", new EndingScene());
 
 await game.assets.load(); // precarga sprites y las pantallas de inicio

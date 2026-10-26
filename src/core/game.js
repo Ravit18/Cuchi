@@ -5,6 +5,7 @@
 //   game.state                              -> estado global (ver estadoNuevo)
 //   game.nuevaPartida() / game.reintentar() / game.nivelCompletado()
 //   game.jugarInfinito()                    -> modo infinito (termina en la escena 'puntaje')
+//   game.logro('causa')                     -> desbloquea un logro (src/core/logros.js) y avisa en pantalla
 //
 // Toda escena implementa: enter(game, params), update(dt, game), draw(ctx, game), exit(game)
 
@@ -13,6 +14,9 @@ import { Assets } from "./assets.js";
 import { AudioJuego } from "./audio.js";
 import { musicaDeEscena } from "../data/sonidos.js";
 import { W, H, EDAD_INICIAL } from "./constants.js";
+import { LOGROS, desbloquear } from "./logros.js";
+import { drawSprite } from "./draw.js";
+import { panel, FUENTE } from "../ui/text.js";
 
 export function estadoNuevo() {
   return {
@@ -23,6 +27,7 @@ export function estadoNuevo() {
     ayudoRata: false, // si ayudó a la Rata -> el Perro le da atajos
     pagoCoima: false, // si pagó la coima al Gallinazo
     atajos: 0, // atajos usados en toda la partida
+    emolientes: 0, // emolientes tomados en la partida (logro "Fan del emoliente")
   };
 }
 
@@ -45,6 +50,16 @@ export class Game {
     this.debug = false;
     this.hitboxes = false;
     this.ultimo = 0;
+    this.avisos = []; // logros recién desbloqueados que se muestran unos segundos
+  }
+
+  // Desbloquea un logro; si es nuevo, suena y aparece un aviso abajo a la derecha
+  logro(id) {
+    if (!desbloquear(id)) return false;
+    const def = LOGROS.find((l) => l.id === id);
+    this.avisos.push({ def, t: 0 });
+    this.audio.efecto("record");
+    return true;
   }
 
   registrar(id, escena) {
@@ -122,6 +137,8 @@ export class Game {
   step(dt) {
     if (this.input.key("Backquote")) this.debug = !this.debug;
     this.scene.update(dt, this);
+    for (const a of this.avisos) a.t += dt;
+    this.avisos = this.avisos.filter((a) => a.t < 3.6);
     this.draw();
     this.input.endFrame();
   }
@@ -130,6 +147,7 @@ export class Game {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, W, H);
     this.scene.draw(ctx, this);
+    this.dibujarAvisos(ctx);
     if (this.debug) {
       ctx.fillStyle = "rgba(0,0,0,0.7)";
       ctx.fillRect(W - 330, H - 26, 330, 26);
@@ -142,6 +160,28 @@ export class Game {
         H - 9,
       );
     }
+  }
+
+  // Aviso de logro: entra desde la derecha, se queda y se va
+  dibujarAvisos(ctx) {
+    this.avisos.slice(0, 2).forEach((a, i) => {
+      const entra = Math.min(1, a.t / 0.35),
+        sale = Math.min(1, Math.max(0, (3.6 - a.t) / 0.35));
+      const k = Math.min(entra, sale);
+      const w = 300,
+        h = 62;
+      const x = W - (w + 16) * k,
+        y = H - 80 - i * 72;
+      panel(ctx, x, y, w, h, "rgba(12,14,30,0.95)", "#8be28b", 14);
+      drawSprite(ctx, this.assets, a.def.icono, x + 10, y + 9, 44, 44, a.t, { fit: true });
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#8be28b";
+      ctx.font = `bold 11px ${FUENTE}`;
+      ctx.fillText("¡LOGRO DESBLOQUEADO!", x + 64, y + 21);
+      ctx.fillStyle = "#f4f1e8";
+      ctx.font = `bold 16px ${FUENTE}`;
+      ctx.fillText(a.def.nombre, x + 64, y + 43);
+    });
   }
 
   start() {

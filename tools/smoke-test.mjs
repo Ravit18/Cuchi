@@ -15,6 +15,11 @@ import { EndingScene } from "../src/ui/ending.js";
 import { Dialog } from "../src/ui/dialog.js";
 import { Mash } from "../src/ui/mash.js";
 import { LEVELS } from "../src/levels/index.js";
+import { GaleriaScene } from "../src/ui/galeria.js";
+import { LOGROS, estadoLogros } from "../src/core/logros.js";
+
+// número de un nivel por su id (el orden de LEVELS puede cambiar)
+const numDe = (id) => LEVELS.findIndex((l) => l.id === id) + 1;
 import { infinito } from "../src/levels/infinito.js";
 import { PuntajeScene } from "../src/ui/puntaje.js";
 import { Player, ANCHO_AGACHADO, ALTO_AGACHADO } from "../src/core/player.js";
@@ -82,6 +87,7 @@ function nuevoJuego() {
   for (const n of LEVELS) g.registrar(n.id, new RunnerScene(n));
   g.registrar("infinito", new RunnerScene(infinito));
   g.registrar("puntaje", new PuntajeScene());
+  g.registrar("galeria", new GaleriaScene());
   g.registrar("ending", new EndingScene());
   g.goTo("menu");
   return g;
@@ -157,6 +163,7 @@ function correr(opts = {}) {
             let objetivo = 0;
             if (m.quien === "rata") objetivo = o.ayudarRata ? 0 : 1;
             if (m.quien === "gallinazo") objetivo = o.pagarCoima ? 0 : 1;
+            if (m.quien === "alpaca" || m.quien === "cerdo") objetivo = 1; // Doña Alpaca y el cobrador
             if (m.sel < objetivo) g.input.press("ArrowDown");
             else g.input.press("Enter");
           } else {
@@ -336,20 +343,26 @@ check(
   m1.fin === "caminando",
   `final=${m1.fin}`,
 );
-const m2 = correr({ jugar: false, nivelInicial: 2, edadInicial: 58 });
+const mv = correr({ jugar: false, nivelInicial: numDe("viaexpresa"), edadInicial: 58 });
 check(
-  'Nivel 2 sin jugar -> final "robo"',
+  'Vía Expresa sin jugar -> final "trafico"',
+  mv.fin === "trafico",
+  `final=${mv.fin}`,
+);
+const m2 = correr({ jugar: false, nivelInicial: numDe("level2"), edadInicial: 58 });
+check(
+  'Callejón del Zorro sin jugar -> final "robo"',
   m2.fin === "robo",
   `final=${m2.fin}`,
 );
 const m3 = correr({
   jugar: false,
-  nivelInicial: 3,
+  nivelInicial: numDe("level3"),
   ayudarRata: false,
   edadInicial: 58,
 });
 check(
-  'Nivel 3 sin jugar -> final "comido"',
+  'Nivel final sin jugar -> final "comido"',
   m3.fin === "comido",
   `final=${m3.fin}`,
 );
@@ -370,8 +383,8 @@ check(
 {
   const g = nuevoJuego();
   g.state.yape = 2;
-  g.beginLevel(2);
-  check("Nivel 2 arranca con Yape bajo sin errores", g.sceneId === "level2");
+  g.beginLevel(numDe("level2"));
+  check("El callejón arranca con Yape bajo sin errores", g.sceneId === "level2");
 }
 
 // 6) El Nivel 1 arranca en el colegio
@@ -546,7 +559,7 @@ check(
 {
   const g = nuevoJuego();
   g.state.edad = EDAD_ANCIANO + 1;
-  g.beginLevel(2);
+  g.beginLevel(numDe("level2"));
   const esc = g.scene;
   esc.modal = null;
   esc.entities = [];
@@ -751,6 +764,56 @@ check(
     !sinCatalogo.length && !sinArchivo.length && !sinMusica.length,
     `efectos usados=${usados.size} sin catálogo=[${sinCatalogo}] sin archivo=[${sinArchivo}] escenas sin música=[${sinMusica}]`,
   );
+}
+
+// 15) Contenido nuevo: los niveles están en orden, los personajes nuevos funcionan y los logros se guardan
+{
+  check(
+    "Cada nivel tiene como num su posición en LEVELS",
+    LEVELS.every((l, i) => l.num === i + 1),
+    LEVELS.map((l) => `${l.id}=${l.num}`).join(" "),
+  );
+
+  // Personajes nuevos: cada opción corre sin errores y cobra lo que debe
+  const probar = (tipo, nivelId, opcion) => {
+    const g = nuevoJuego();
+    g.beginLevel(numDe(nivelId));
+    const esc = g.scene;
+    esc.modal = null;
+    esc.entities = [];
+    g.state.yape = 10;
+    esc.disparar({ evento: tipo, x: esc.dist });
+    for (let f = 0; f < 60 * 20 && esc.modal; f++) {
+      for (const k of TECLAS) g.input.release(k);
+      const m = esc.modal;
+      if (m instanceof Mash) {
+        if (f % 2 === 0) g.input.press("Space");
+      } else if (m.opciones && m.completo) {
+        if (f % 4 === 0) g.input.press(m.sel < opcion ? "ArrowDown" : "Enter");
+      } else if (f % 4 === 0) g.input.press("Enter");
+      g.step(1 / 60);
+    }
+    return { g, esc };
+  };
+  const compra = probar("vendedora", "level1", 0);
+  const pasaje = probar("cobrador", "viaexpresa", 0);
+  const chisme = probar("chismosa", "level3", 0);
+  check(
+    "Doña Alpaca cobra S/ 2 y llena el aliento; el cobrador cobra S/ 2; la Tía Rata se puede zafar",
+    compra.g.state.yape === 8 && compra.esc.aliento === 1 && pasaje.g.state.yape === 8 && !chisme.esc.modal,
+    `yape alpaca=${compra.g.state.yape} aliento=${compra.esc.aliento} yape cobrador=${pasaje.g.state.yape}`,
+  );
+
+  const d = estadoLogros();
+  check(
+    "Los logros se desbloquean y la galería se dibuja sin errores",
+    d.logros.includes("golosinero") && d.finales.length > 0,
+    `logros=${d.logros.join(",")} finales=${d.finales.join(",")}`,
+  );
+  const g = nuevoJuego();
+  g.goTo("galeria");
+  for (let f = 0; f < 30; f++) g.step(1 / 60);
+  check("Hay 14 logros con nombre, descripción e ícono", LOGROS.length === 14 && LOGROS.every((l) => l.nombre && l.desc && SPRITES[l.icono]));
 }
 
 console.log(

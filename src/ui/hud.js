@@ -344,7 +344,8 @@ export function dibujarHUD(ctx, game, esc) {
     ctx.textAlign = "center";
     ctx.fillText("S/", yx + 112, yy + 25);
   }
-  if (L.num >= 2) {
+  if (L.spawns && L.spawns.some((s) => s.tipo === "perro")) {
+    // solo en los niveles donde aparece el Perro
     ctx.textAlign = "right";
     ctx.fillStyle = st.ayudoRata ? "#8be28b" : "#8a8a99";
     ctx.font = `bold 10px ${FUENTE}`;

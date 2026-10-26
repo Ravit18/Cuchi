@@ -76,6 +76,10 @@ export const ENTITIES = {
   // --- Eventos (personajes) ---
   cerdo: { kind: "evento", evento: "cerdo", sprite: "cerdo", w: 80, h: 120 },
   oso: { kind: "evento", evento: "oso", sprite: "oso", w: 120, h: 138 }, // proporción del PNG (3421x3921)
+  // Personajes nuevos que reutilizan sprites (el nombre lo pone el diálogo, ver events.js)
+  vendedora: { kind: "evento", evento: "vendedora", sprite: "alpaca", w: 113, h: 95 }, // Doña Alpaca
+  cobrador: { kind: "evento", evento: "cobrador", sprite: "cerdo", w: 80, h: 120 }, // primo del Profe
+  chismosa: { kind: "evento", evento: "chismosa", sprite: "rata", w: 78, h: 62 }, // Tía Rata
   rata: { kind: "evento", evento: "rata", sprite: "rata", w: 56, h: 44 },
   perro: { kind: "evento", evento: "perro", sprite: "perro", w: 64, h: 90 },
   gallinazo: {

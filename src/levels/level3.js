@@ -1,9 +1,10 @@
-// NIVEL 3: Corre, Cuchi, corre.
+// NIVEL 4: Corre, Cuchi, corre.
 // Llegar a casa antes de que la vida se te acabe. El más rápido y ajustado.
 
 export const level3 = {
-  num: 3,
+  num: 4,
   id: "level3",
+  semilla: 38, // mismo fondo que cuando era el nivel 3
   nombre: "Corre, Cuchi, corre",
   objetivo: "Llega a casa antes de que se te acabe la vida",
 
@@ -39,6 +40,7 @@ export const level3 = {
   spawns: [
     { x: 3450, tipo: "perro", salto: 800 },
     { x: 6150, tipo: "mototaxi" },
+    { x: 7600, tipo: "chismosa" }, // la Tía Rata y su chisme
     { x: 8850, tipo: "emoliente", elev: 80 },
     { x: 11250, tipo: "oso" },
     { x: 13050, tipo: "perro", salto: 900 },

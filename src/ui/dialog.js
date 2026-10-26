@@ -20,8 +20,10 @@ const X = 40,
 const ALTO_LINEA = 26;
 
 export class Dialog {
-  constructor({ quien, texto, opciones = null, alTerminar = null }) {
+  // nombre: opcional, para reusar un sprite con otro personaje (ej. la alpaca como "Doña Alpaca")
+  constructor({ quien, texto, opciones = null, alTerminar = null, nombre = null }) {
     this.quien = quien;
+    this.nombre = nombre;
     this.texto = texto;
     this.opciones = opciones;
     this.alTerminar = alTerminar;
@@ -111,7 +113,7 @@ export class Dialog {
     ctx.textAlign = "left";
     ctx.fillStyle = "#f2c75c";
     ctx.font = `bold 18px ${FUENTE}`;
-    ctx.fillText(def.label || "Narrador", tx, y0 + 16);
+    ctx.fillText(this.nombre || def.label || "Narrador", tx, y0 + 16);
 
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `18px ${FUENTE}`;

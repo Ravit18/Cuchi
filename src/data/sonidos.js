@@ -80,6 +80,7 @@ export function musicaDeEscena(id, params) {
   switch (id) {
     case "menu":
     case "equipo":
+    case "galeria":
       return "musica_menu";
     case "historia":
     case "instrucciones":
@@ -91,6 +92,7 @@ export function musicaDeEscena(id, params) {
     case "level3":
       return "musica_nivel3";
     case "infinito":
+    case "viaexpresa": // tecnocumbia para el tráfico
       return "musica_infinito";
     case "puntaje":
       return "musica_puntaje";

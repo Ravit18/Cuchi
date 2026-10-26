@@ -12,6 +12,7 @@ import { Background } from "../core/background.js";
 import { drawSprite } from "../core/draw.js";
 import { FUENTE, redondo } from "./text.js";
 import { mejorRecord, miles } from "../core/records.js";
+import { LOGROS, estadoLogros } from "../core/logros.js";
 
 // Paleta del menú: sale del fondo (cielo, edificios, ventanas, luna) y del contorno
 // azul noche de los sprites, para que los carteles parezcan parte de la misma ciudad.
@@ -60,6 +61,9 @@ export class MenuScene {
     } else if (game.input.key("KeyI")) {
       game.audio.efecto("confirmar");
       game.jugarInfinito();
+    } else if (game.input.key("KeyL")) {
+      game.audio.efecto("elegir");
+      game.goTo("galeria");
     }
 
     const etapa = etapaDe(this.edad());
@@ -182,6 +186,17 @@ export class MenuScene {
       26,
       64,
     );
+
+    // Logros y finales
+    const d = estadoLogros();
+    tecla(ctx, "L", 24, 80);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f4f1e8";
+    ctx.font = `bold 15px ${FUENTE}`;
+    ctx.fillText("Logros y finales", 58, 99);
+    ctx.fillStyle = P.ventanaClara;
+    ctx.font = `bold 13px ${FUENTE}`;
+    ctx.fillText(`${d.logros.length}/${LOGROS.length} logros`, 26, 126);
     ctx.textAlign = "left";
   }
 
