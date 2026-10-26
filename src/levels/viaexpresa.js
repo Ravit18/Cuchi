@@ -40,7 +40,6 @@ export const viaexpresa = {
 
   // fijos: personajes y ayudas
   spawns: [
-    { x: 2600, tipo: "cobrador" }, // el primo del Profe: "¡Al fondo hay sitio!"
     { x: 4700, tipo: "emoliente" },
     { x: 6900, tipo: "mototaxi" },
     { x: 9100, tipo: "emoliente", elev: 80 },

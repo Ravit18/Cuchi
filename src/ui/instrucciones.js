@@ -233,13 +233,14 @@ export class InstruccionesScene {
         "Mototaxi",
         `${E.mototaxi.boost} s más rápido y sin choques.`,
       ],
+      ["alpaca", "Alpaca", "Tócala: te llena el aliento gratis."],
       ["oso", "Oso", "Te fía un emoliente: rejuveneces."],
       ["perro", "Perro", "Atajos... si ayudaste a la Rata."],
     ];
     ayudas.forEach(([sprite, nombre, desc], i) => {
-      const y = 256 + i * 56;
+      const y = 254 + i * 45;
       const flota = sprite === "emoliente" ? Math.sin(t * 4) * 3 : 0;
-      cajita(ctx, game, sprite, 48, y + flota, 46, 46, t);
+      cajita(ctx, game, sprite, 48, y + flota, 40, 40, t);
       ctx.textAlign = "left";
       ctx.fillStyle = "#8be28b";
       ctx.font = `bold 15px ${FUENTE}`;
@@ -252,7 +253,7 @@ export class InstruccionesScene {
     // Obstáculos
     panel(ctx, 490, 214, 440, 270, "rgba(255,255,255,0.03)", "#3a4270");
     titulo(ctx, "OBSTÁCULOS", 508, 240);
-    const obs = Object.values(E).filter((e) => e.kind === "obstaculo");
+    const obs = Object.values(E).filter((e) => e.kind === "obstaculo" && !e.aliento);
     const penales = obs.map((e) => e.penal);
     ctx.fillStyle = "#f4f1e8";
     ctx.font = `bold 15px ${FUENTE}`;

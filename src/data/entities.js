@@ -24,7 +24,8 @@ export const ENTITIES = {
   //   penal: 6,
   // },
   tacho: { kind: "obstaculo", sprite: "tacho", w: 57, h: 65, penal: 5 }, // PNG 2687x3069
-  alpaca: { kind: "obstaculo", sprite: "alpaca", w: 113, h: 95, penal: 8 }, // misma proporción que su PNG (6107x5132)
+  // La alpaca sale en la pista como los obstáculos, pero no choca: si la tocas te llena el aliento
+  alpaca: { kind: "obstaculo", sprite: "alpaca", w: 113, h: 95, aliento: true }, // misma proporción que su PNG (6107x5132)
   cono: { kind: "obstaculo", sprite: "cono", w: 37, h: 40, penal: 2 }, // PNG 2205x2408
   // Charcos y huecos: el hitbox es una franja delgada a la altura de los pies, pero el dibujo
   // (arte) va hundido en la pista con su forma real, para que no parezca parado de canto.
@@ -76,10 +77,6 @@ export const ENTITIES = {
   // --- Eventos (personajes) ---
   cerdo: { kind: "evento", evento: "cerdo", sprite: "cerdo", w: 80, h: 120 },
   oso: { kind: "evento", evento: "oso", sprite: "oso", w: 120, h: 138 }, // proporción del PNG (3421x3921)
-  // Personajes nuevos que reutilizan sprites (el nombre lo pone el diálogo, ver events.js)
-  vendedora: { kind: "evento", evento: "vendedora", sprite: "alpaca", w: 113, h: 95 }, // Doña Alpaca
-  cobrador: { kind: "evento", evento: "cobrador", sprite: "cerdo", w: 80, h: 120 }, // primo del Profe
-  chismosa: { kind: "evento", evento: "chismosa", sprite: "rata", w: 78, h: 62 }, // Tía Rata
   rata: { kind: "evento", evento: "rata", sprite: "rata", w: 56, h: 44 },
   perro: { kind: "evento", evento: "perro", sprite: "perro", w: 64, h: 90 },
   gallinazo: {

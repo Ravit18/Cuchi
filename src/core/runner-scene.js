@@ -453,6 +453,19 @@ export class RunnerScene {
     }
   }
 
+  // La alpaca de la pista: no choca, te llena el aliento (una vez por alpaca)
+  darAliento(e) {
+    e.hit = true;
+    const era = this.agotado;
+    this.aliento = 1;
+    this.agotado = false;
+    this.esperaAliento = 0;
+    this.flotante("¡Aliento a full!", "#9be3ff");
+    this.game.logro("golosinero");
+    this.soltar(PX + 20, this.player.y - 40, 10, "#9be3ff", 160);
+    this.game.audio.efecto(era ? "aliento_listo" : "emoliente");
+  }
+
   disparar(e) {
     const fn = EVENTOS[e.evento];
     if (!fn)
@@ -662,6 +675,7 @@ export class RunnerScene {
       if (
         L.puntaje &&
         e.kind === "obstaculo" &&
+        !e.aliento &&
         !e.contado &&
         r.x + r.w < pr.x
       ) {
@@ -671,6 +685,7 @@ export class RunnerScene {
       }
       if (solapa(pr, r)) {
         if (e.kind === "pickup") this.recoger(e);
+        else if (e.aliento) this.darAliento(e);
         else if (this.inv <= 0) this.golpe(e);
       }
     }
@@ -767,6 +782,10 @@ export class RunnerScene {
       const mh = 120,
         mw = mh * 1.5; // PNG 1536x1024
       const traqueteo = this.player.enSuelo ? Math.abs(Math.sin(this.t * 22)) * 1.5 : 0;
+      // En el último segundo parpadea (cada vez más rápido) para avisar que se acaba
+      const parpadeo = this.boost < 1 && Math.sin(this.t * (18 + (1 - this.boost) * 30)) < 0;
+      ctx.save();
+      if (parpadeo) ctx.globalAlpha = 0.3;
       drawSprite(
         ctx,
         game.assets,
@@ -777,6 +796,7 @@ export class RunnerScene {
         mh,
         this.t,
       );
+      ctx.restore();
     }
 
     // Líneas de velocidad detrás de Cuchi cuando corre

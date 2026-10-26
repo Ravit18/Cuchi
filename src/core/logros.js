@@ -8,14 +8,11 @@ const CLAVE = "cuchi_logros";
 // icono: un sprite de src/data/sprites.js que ya existe
 export const LOGROS = [
   { id: "causa", nombre: "Causa solidaria", desc: "Le yapeaste a la Rata.", icono: "rata" },
-  { id: "atajero", nombre: "Conozco un atajo", desc: "Tomaste un atajo (del Perro o de la combi).", icono: "perro_like" },
-  { id: "golosinero", nombre: "Golosinero", desc: "Le compraste un chupetín a Doña Alpaca.", icono: "alpaca" },
+  { id: "atajero", nombre: "Conozco un atajo", desc: "Tomaste un atajo del Perro.", icono: "perro_like" },
+  { id: "golosinero", nombre: "Aliento de alpaca", desc: "Una alpaca te llenó el aliento.", icono: "alpaca" },
   { id: "zafado", nombre: "Hablamos el lunes, profe", desc: "Zafaste de la clase de refuerzo.", icono: "cerdo" },
-  { id: "pasajero", nombre: "Al fondo hay sitio", desc: "La combi te llevó de verdad.", icono: "meta_paradero" },
-  { id: "estafado", nombre: "¿Vuelto? ¿Qué vuelto?", desc: "El cobrador te dejó botado.", icono: "cerdo" },
   { id: "mototaxista", nombre: "Mototaxi pirata", desc: "Te subiste al mototaxi.", icono: "mototaxi" },
   { id: "emolientero", nombre: "Fan del emoliente", desc: "Tomaste 3 emolientes en una partida.", icono: "emoliente" },
-  { id: "chismoso", nombre: "Y entonces el vecino...", desc: "La Tía Rata te atrapó con su chisme.", icono: "rata" },
   { id: "intocable", nombre: "Intocable", desc: "Terminaste un nivel sin chocar.", icono: "cuchi_escolar_jump" },
   { id: "ciudadano", nombre: "Ciudadano ejemplar", desc: "Llegaste a casa sin pagar coima.", icono: "gallinazo" },
   { id: "juventud", nombre: "Pura juventud", desc: "Llegaste a casa siendo niño.", icono: "cuchi_escolar" },

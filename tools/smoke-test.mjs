@@ -163,7 +163,7 @@ function correr(opts = {}) {
             let objetivo = 0;
             if (m.quien === "rata") objetivo = o.ayudarRata ? 0 : 1;
             if (m.quien === "gallinazo") objetivo = o.pagarCoima ? 0 : 1;
-            if (m.quien === "alpaca" || m.quien === "cerdo") objetivo = 1; // Doña Alpaca y el cobrador
+            if (m.quien === "cerdo") objetivo = 1; // el Profe
             if (m.sel < objetivo) g.input.press("ArrowDown");
             else g.input.press("Enter");
           } else {
@@ -774,35 +774,23 @@ check(
     LEVELS.map((l) => `${l.id}=${l.num}`).join(" "),
   );
 
-  // Personajes nuevos: cada opción corre sin errores y cobra lo que debe
-  const probar = (tipo, nivelId, opcion) => {
+  // La alpaca de la pista: no choca, no abre diálogo y llena el aliento
+  {
     const g = nuevoJuego();
-    g.beginLevel(numDe(nivelId));
+    g.beginLevel(numDe("level1"));
     const esc = g.scene;
     esc.modal = null;
-    esc.entities = [];
-    g.state.yape = 10;
-    esc.disparar({ evento: tipo, x: esc.dist });
-    for (let f = 0; f < 60 * 20 && esc.modal; f++) {
-      for (const k of TECLAS) g.input.release(k);
-      const m = esc.modal;
-      if (m instanceof Mash) {
-        if (f % 2 === 0) g.input.press("Space");
-      } else if (m.opciones && m.completo) {
-        if (f % 4 === 0) g.input.press(m.sel < opcion ? "ArrowDown" : "Enter");
-      } else if (f % 4 === 0) g.input.press("Enter");
-      g.step(1 / 60);
-    }
-    return { g, esc };
-  };
-  const compra = probar("vendedora", "level1", 0);
-  const pasaje = probar("cobrador", "viaexpresa", 0);
-  const chisme = probar("chismosa", "level3", 0);
-  check(
-    "Doña Alpaca cobra S/ 2 y llena el aliento; el cobrador cobra S/ 2; la Tía Rata se puede zafar",
-    compra.g.state.yape === 8 && compra.esc.aliento === 1 && pasaje.g.state.yape === 8 && !chisme.esc.modal,
-    `yape alpaca=${compra.g.state.yape} aliento=${compra.esc.aliento} yape cobrador=${pasaje.g.state.yape}`,
-  );
+    const edad = g.state.edad;
+    esc.aliento = 0;
+    esc.agotado = true;
+    esc.entities = [{ ...ENTITIES.alpaca, tipo: "alpaca", x: esc.dist + 10 }];
+    for (let f = 0; f < 30; f++) g.step(1 / 60);
+    check(
+      "La alpaca llena el aliento sin diálogo ni años de más",
+      esc.aliento > 0.99 && !esc.agotado && !esc.modal && g.state.edad - edad < 1,
+      `aliento=${esc.aliento.toFixed(2)} modal=${!!esc.modal} edad +${(g.state.edad - edad).toFixed(2)}`,
+    );
+  }
 
   const d = estadoLogros();
   check(
@@ -813,7 +801,7 @@ check(
   const g = nuevoJuego();
   g.goTo("galeria");
   for (let f = 0; f < 30; f++) g.step(1 / 60);
-  check("Hay 14 logros con nombre, descripción e ícono", LOGROS.length === 14 && LOGROS.every((l) => l.nombre && l.desc && SPRITES[l.icono]));
+  check("Hay 11 logros con nombre, descripción e ícono", LOGROS.length === 11 && LOGROS.every((l) => l.nombre && l.desc && SPRITES[l.icono]));
 }
 
 console.log(

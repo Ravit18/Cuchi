@@ -40,7 +40,6 @@ export const level3 = {
   spawns: [
     { x: 3450, tipo: "perro", salto: 800 },
     { x: 6150, tipo: "mototaxi" },
-    { x: 7600, tipo: "chismosa" }, // la Tía Rata y su chisme
     { x: 8850, tipo: "emoliente", elev: 80 },
     { x: 11250, tipo: "oso" },
     { x: 13050, tipo: "perro", salto: 900 },
